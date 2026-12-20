@@ -8,21 +8,36 @@
   * { box-sizing: border-box; }
   body { font-family:'Segoe UI',Tahoma,Arial,sans-serif; background:linear-gradient(135deg,#1e3a8a 0%,#0f172a 100%);
          min-height:100vh; padding:20px; margin:0; }
-  .card { max-width:560px; margin:32px auto; background:#fff; border-radius:20px;
+  .card { max-width:640px; margin:32px auto; background:#fff; border-radius:20px;
           box-shadow:0 10px 40px rgba(0,0,0,.25); overflow:hidden; }
   .head { background:linear-gradient(135deg,#1d4ed8 0%,#1e3a8a 100%); color:#fff; padding:22px; text-align:center; }
   .head h1 { font-size:1.25rem; margin:0; font-weight:700; }
   .head p { margin:6px 0 0; font-size:.85rem; opacity:.85; }
-  .body { padding:22px; text-align:center; color:#1f2937; }
-  .verdict { border-radius:14px; padding:16px; margin:14px 0; font-weight:700; font-size:1rem; line-height:1.6; }
+  .body { padding:22px; color:#1f2937; }
+  .verdict { border-radius:14px; padding:14px 16px; margin:12px 0; font-weight:700; font-size:.98rem; line-height:1.6; }
   .ok { background:#e8f5e9; color:#1b5e20; border:1px solid #81c784; }
   .bad { background:#ffebee; color:#b71c1c; border:1px solid #e57373; }
   .warn { background:#fff8e1; color:#8d6e00; border:1px solid #ffd54f; }
-  .row { display:flex; justify-content:space-between; gap:12px; padding:8px 4px; border-bottom:1px dashed #e5e7eb; font-size:.9rem; text-align:right; }
+  .row { display:flex; justify-content:space-between; gap:12px; padding:7px 4px; border-bottom:1px dashed #e5e7eb; font-size:.88rem; text-align:right; }
   .row b { color:#1e3a8a; white-space:nowrap; }
   .row span { word-break:break-word; }
-  .mono { font-family:Consolas,monospace; font-size:.8rem; word-break:break-all; }
-  .muted { color:#6b7280; font-size:.82rem; margin-top:14px; line-height:1.6; }
+  .mono { font-family:Consolas,monospace; font-size:.78rem; word-break:break-all; }
+  .section { margin-top:16px; text-align:right; }
+  .section h2 { font-size:.95rem; color:#1e3a8a; margin:0 0 8px; border-bottom:2px solid #dbeafe; padding-bottom:5px; }
+  .section h3 { font-size:.85rem; color:#374151; margin:12px 0 6px; }
+  table { width:100%; border-collapse:collapse; font-size:.8rem; margin-bottom:8px; }
+  th, td { border:1px solid #e5e7eb; padding:5px 6px; text-align:right; vertical-align:top; }
+  th { background:#f3f4f6; color:#374151; }
+  .pre { white-space:pre-wrap; background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:10px; font-size:.83rem; line-height:1.7; }
+  .messages { max-height:360px; overflow:auto; border:1px solid #e5e7eb; border-radius:8px; }
+  .msg { padding:8px; border-bottom:1px solid #f3f4f6; font-size:.82rem; }
+  .msg .meta { color:#6b7280; font-size:.72rem; margin-bottom:3px; }
+  .pdf-box { margin-top:16px; border:1px dashed #93c5fd; border-radius:12px; padding:12px; background:#eff6ff; }
+  .pdf-box h3 { margin:0 0 8px; font-size:.9rem; color:#1e40af; }
+  .pdf-box input { max-width:100%; font-size:.82rem; margin-bottom:8px; }
+  .btn { background:#1d4ed8; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-size:.85rem; cursor:pointer; }
+  .btn:disabled { opacity:.6; }
+  .muted { color:#6b7280; font-size:.8rem; margin-top:12px; line-height:1.6; }
   .hidden { display:none !important; }
   .spinner { width:26px; height:26px; border:3px solid #dbeafe; border-top-color:#1d4ed8; border-radius:50%;
              animation:spin 1s linear infinite; margin:0 auto 10px; }
@@ -36,9 +51,15 @@
     <p id="page-sub">Dentalis Verification</p>
   </div>
   <div class="body">
-    <div id="loading"><div class="spinner"></div><div id="loading-text">جاري التحقق…</div></div>
+    <div id="loading" style="text-align:center"><div class="spinner"></div><div id="loading-text">جاري التحقق…</div></div>
     <div id="result" class="hidden"></div>
-    <div class="muted" id="footnote">لا يعرض هذا النظام أي محتوى طبي مفصّل — فقط نتيجة التحقق والبيانات غير الحساسة.</div>
+    <div id="pdf-box" class="pdf-box hidden">
+      <h3>🔎 التحقق من ملف PDF الرقمي</h3>
+      <input type="file" id="pdf-file" accept="application/pdf">
+      <button class="btn" id="pdf-btn">تحقق من مطابقة الملف</button>
+      <div id="pdf-result" style="margin-top:10px"></div>
+    </div>
+    <div class="muted" id="footnote">لا يعرض هذا النظام إلا نتيجة التحقق والتفاصيل المخزنة للمستند.</div>
   </div>
 </div>
 <script>
@@ -51,33 +72,57 @@
   var type = (params.get('type') || '').toLowerCase();
   var el = document.getElementById('result');
   var loading = document.getElementById('loading');
+  var pdfBox = document.getElementById('pdf-box');
+  var pdfResult = document.getElementById('pdf-result');
+  var lastPath = '';
+  var lastPayload = null;
 
   function finish() {
     loading.classList.add('hidden');
     el.classList.remove('hidden');
     el.textContent = '';
   }
-  function addVerdict(cls, text) {
-    var d = document.createElement('div');
-    d.className = 'verdict ' + cls;
-    d.textContent = text;
-    el.appendChild(d);
+  function make(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
   }
-  function addRow(label, value, mono) {
-    var row = document.createElement('div');
-    row.className = 'row';
-    var b = document.createElement('b');
-    b.textContent = label;
-    var span = document.createElement('span');
-    if (mono) span.className = 'mono';
-    span.textContent = value;
-    row.appendChild(b);
-    row.appendChild(span);
-    el.appendChild(row);
+  function addVerdict(parent, cls, text) {
+    parent.appendChild(make('div', 'verdict ' + cls, text));
   }
-  function fail(msg) {
-    finish();
-    addVerdict('bad', '✗ ' + msg);
+  function addRow(parent, label, value, mono) {
+    var row = make('div', 'row');
+    row.appendChild(make('b', '', label));
+    row.appendChild(make('span', mono ? 'mono' : '', value));
+    parent.appendChild(row);
+  }
+  function section(title) {
+    var s = make('div', 'section');
+    s.appendChild(make('h2', '', title));
+    return s;
+  }
+  function table(headers, rows) {
+    if (!rows || !rows.length) return make('div', 'muted', '—');
+    var t = make('table');
+    var tr = make('tr');
+    headers.forEach(function (h) { tr.appendChild(make('th', '', h)); });
+    t.appendChild(tr);
+    rows.forEach(function (r) {
+      var row = make('tr');
+      r.forEach(function (c) { row.appendChild(make('td', '', c == null ? '—' : String(c))); });
+      t.appendChild(row);
+    });
+    return t;
+  }
+  function field(snapshot, ...keys) {
+    if (!snapshot) return null;
+    for (var i = 0; i < keys.length; i++) {
+      if (snapshot[keys[i]] !== undefined && snapshot[keys[i]] !== null && snapshot[keys[i]] !== '') {
+        return snapshot[keys[i]];
+      }
+    }
+    return null;
   }
   function post(path, payload) {
     return fetch(rawApi + '/functions/v1/' + path, {
@@ -102,84 +147,243 @@
     }
   }
 
+  function renderInvoiceSnapshot(snap, parent) {
+    if (!snap) return;
+    var s = section('تفاصيل الفاتورة كما أُصدرت / سُجلت');
+    if (field(snap, 'invoiceNumber')) addRow(s, 'رقم الفاتورة', field(snap, 'invoiceNumber'));
+    if (field(snap, 'invoiceDate')) addRow(s, 'التاريخ', field(snap, 'invoiceDate'));
+    if (field(snap, 'clinicName')) addRow(s, 'العيادة', field(snap, 'clinicName'));
+    if (field(snap, 'patientName')) addRow(s, 'المريض', field(snap, 'patientName'));
+    if (field(snap, 'statusAtIssue', 'statusLabel', 'statusCode')) {
+      addRow(s, 'الحالة عند الإصدار', field(snap, 'statusLabel', 'statusAtIssue', 'statusCode'));
+    }
+    if (field(snap, 'totalAmount') != null) addRow(s, 'الإجمالي', Number(field(snap, 'totalAmount')).toFixed(2));
+    if (field(snap, 'discount') != null) addRow(s, 'الخصم', Number(field(snap, 'discount')).toFixed(2));
+    if (field(snap, 'fixedDiscount') != null) addRow(s, 'خصم ثابت', Number(field(snap, 'fixedDiscount')).toFixed(2));
+    if (field(snap, 'discountPercent') != null) addRow(s, 'نسبة الخصم', String(field(snap, 'discountPercent')));
+    if (field(snap, 'paidAtIssue') != null) addRow(s, 'المدفوع عند الإصدار', Number(field(snap, 'paidAtIssue')).toFixed(2));
+    if (field(snap, 'remainingAtIssue') != null) addRow(s, 'المتبقي عند الإصدار', Number(field(snap, 'remainingAtIssue')).toFixed(2));
+    if (field(snap, 'currency')) addRow(s, 'العملة', field(snap, 'currency'));
+    if (field(snap, 'notes')) addRow(s, 'ملاحظات', field(snap, 'notes'));
+    if (field(snap, 'exportLanguage')) addRow(s, 'لغة التصدير', field(snap, 'exportLanguage'));
+    var items = field(snap, 'items') || field(snap, 'details') || [];
+    s.appendChild(make('h3', '', 'البنود (' + items.length + ')'));
+    s.appendChild(table(
+      ['السن', 'العلاج', 'الوصف', 'التكلفة', 'الخصم', 'الحالة/التشخيص'],
+      items.map(function (it) {
+        return [
+          field(it, 'tooth_name', 'tooth_number', 'tooth_id', 'oral_zone') || '—',
+          field(it, 'treatment_type_name', 'description', 'treatment_id') || '—',
+          field(it, 'sub_option_name', 'description') || '—',
+          field(it, 'cost', 'cost_at_time_of_invoice', 'total_price') != null
+            ? Number(field(it, 'cost', 'cost_at_time_of_invoice', 'total_price')).toFixed(2) : '—',
+          field(it, 'discount') != null ? Number(field(it, 'discount')).toFixed(2) : '—',
+          field(it, 'diagnosis', 'treatment_status') != null ? String(field(it, 'diagnosis', 'treatment_status')) : '—'
+        ];
+      })
+    ));
+    var payments = field(snap, 'payments') || [];
+    s.appendChild(make('h3', '', 'الدفعات (' + payments.length + ')'));
+    s.appendChild(table(
+      ['التاريخ', 'طريقة الدفع', 'المبلغ', 'ملاحظات'],
+      payments.map(function (p) {
+        return [
+          field(p, 'date', 'payment_date') || '—',
+          field(p, 'method', 'payment_method') || '—',
+          field(p, 'amountBase', 'amount_base_currency') != null
+            ? Number(field(p, 'amountBase', 'amount_base_currency')).toFixed(2) : '—',
+          field(p, 'notes') || '—'
+        ];
+      })
+    ));
+    parent.appendChild(s);
+  }
+
+  function renderConsentSnapshot(snap, parent) {
+    if (!snap) return;
+    var s = section('تفاصيل الموافقة');
+    if (field(snap, 'patientName')) addRow(s, 'المريض', field(snap, 'patientName'));
+    if (field(snap, 'status')) addRow(s, 'الحالة', field(snap, 'status'));
+    if (field(snap, 'templateVersion') != null) addRow(s, 'إصدار القالب', String(field(snap, 'templateVersion')));
+    if (field(snap, 'signedContentLanguage')) addRow(s, 'لغة التوقيع', field(snap, 'signedContentLanguage'));
+    if (field(snap, 'signedAt')) addRow(s, 'تاريخ التوقيع', field(snap, 'signedAt'));
+    if (field(snap, 'contentHash')) addRow(s, 'بصمة المحتوى', field(snap, 'contentHash'), true);
+    if (field(snap, 'content')) {
+      s.appendChild(make('h3', '', 'نص الموافقة'));
+      s.appendChild(make('div', 'pre', field(snap, 'content')));
+    }
+    var sigs = field(snap, 'signatures') || [];
+    s.appendChild(make('h3', '', 'التواقيع (' + sigs.length + ')'));
+    s.appendChild(table(
+      ['الدور', 'الاسم', 'التاريخ', 'الطريقة', 'بصمة المستند'],
+      sigs.map(function (sg) {
+        return [
+          field(sg, 'signerType', 'signer_type') || '—',
+          field(sg, 'signerName', 'signer_name') || '—',
+          field(sg, 'signedAt', 'signed_at') || '—',
+          field(sg, 'signingMethod', 'signing_method') || '—',
+          field(sg, 'documentHash', 'document_hash') || '—'
+        ];
+      })
+    ));
+    parent.appendChild(s);
+  }
+
+  function renderChatSnapshot(snap, parent) {
+    if (!snap) return;
+    var s = section('تفاصيل محضر المحادثة');
+    if (field(snap, 'conversationTitle')) addRow(s, 'المحادثة', field(snap, 'conversationTitle'));
+    if (field(snap, 'conversationId')) addRow(s, 'معرف المحادثة', field(snap, 'conversationId'), true);
+    if (field(snap, 'messageCount') != null) addRow(s, 'عدد الرسائل', String(field(snap, 'messageCount')));
+    if (field(snap, 'exportedAtUtc')) addRow(s, 'وقت التصدير', field(snap, 'exportedAtUtc'));
+    if (field(snap, 'digest')) addRow(s, 'البصمة', field(snap, 'digest'), true);
+    var msgs = field(snap, 'messages') || [];
+    s.appendChild(make('h3', '', 'الرسائل (' + msgs.length + ')'));
+    var box = make('div', 'messages');
+    msgs.forEach(function (m) {
+      var div = make('div', 'msg');
+      div.appendChild(make('div', 'meta', (field(m, 'time') || '') + ' — ' + (field(m, 'sender') || '')));
+      div.appendChild(make('div', '', field(m, 'body', 'message') || ''));
+      box.appendChild(div);
+    });
+    s.appendChild(box);
+    parent.appendChild(s);
+  }
+
+  function renderSnapshot(j, parent) {
+    var snap = j.snapshot;
+    if (!snap) return;
+    if (type === 'invoice') renderInvoiceSnapshot(snap, parent);
+    else if (type === 'consent') renderConsentSnapshot(snap, parent);
+    else if (type === 'chat') renderChatSnapshot(snap, parent);
+    if (j.snapshotSource === 'live') {
+      parent.appendChild(make('div', 'muted', '⚠️ هذا الرمز قديم (لا يحتوي معرّف إصدار)؛ التفاصيل أعلاه من السجل الحالي. أعد تصدير المستند للحصول على لقطة إصدار ثابتة وقابلية التحقق من ملف PDF.'));
+    }
+  }
+
+  function showPdfBox(path, payload) {
+    lastPath = path;
+    lastPayload = payload;
+    pdfBox.classList.remove('hidden');
+    pdfResult.textContent = '';
+    document.getElementById('pdf-file').value = '';
+  }
+
+  async function hashFile(file) {
+    var buf = await file.arrayBuffer();
+    var digest = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(digest)).map(function (b) {
+      return b.toString(16).padStart(2, '0');
+    }).join('');
+  }
+
+  document.getElementById('pdf-btn').addEventListener('click', async function () {
+    var file = document.getElementById('pdf-file').files[0];
+    pdfResult.textContent = '';
+    if (!file) { addVerdict(pdfResult, 'warn', 'اختر ملف PDF أولاً.'); return; }
+    if (!lastPayload) return;
+    var btn = this;
+    btn.disabled = true;
+    try {
+      var hash = await hashFile(file);
+      var payload = Object.assign({}, lastPayload, { pdfSha256: hash });
+      var res = await post(lastPath, payload);
+      var j = res.json;
+      if (!j.ok) { addVerdict(pdfResult, 'bad', 'تعذّر التحقق من الملف.'); return; }
+      if (j.pdfCheck === true) {
+        addVerdict(pdfResult, 'ok', '✓ ملف PDF مطابق تماماً للنسخة الأصلية المسجلة (SHA-256 متطابق) — لم يُعدَّل أي حرف.');
+      } else if (j.pdfCheck === false) {
+        addVerdict(pdfResult, 'bad', '✗ ملف PDF معدّل — البصمة تختلف عن النسخة الأصلية المسجلة. الرمز أصيل لكن الملف ليس الأصلي!');
+      } else {
+        addVerdict(pdfResult, 'warn', 'هذا الرمز لا يحتوي معرّف إصدار مسجّل — لا يمكن مطابقة الملف. أعد تصدير المستند من نسخة محدثة.');
+      }
+    } catch (e) {
+      addVerdict(pdfResult, 'bad', 'تعذّر قراءة الملف.');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   function verifyInvoice() {
     var id = params.get('id') || '';
     var stamp = params.get('s') || '';
     var version = Number(params.get('v') || '2');
-    post('invoice-verify', { action: 'verify', invoiceId: id, stamp: stamp, version: version })
-      .then(function (res) {
-        var j = res.json;
-        finish();
-        if (!j.ok) {
-          if (j.error === 'rate_limited') addVerdict('warn', '⚠️ عدد كبير من المحاولات — أعد المحاولة بعد قليل.');
-          else if (j.error === 'unknown_invoice') addVerdict('bad', '✗ لا توجد فاتورة بهذا المعرّف في سجل العيادة.');
-          else addVerdict('bad', '✗ رمز التحقق غير صالح — تأكد من مسح رمز QR المطبوع كاملًا.');
-          return;
-        }
-        var statusAr = { pending: 'قيد الانتظار', partially_paid: 'مسددة جزئياً', paid: 'مسددة', cancelled: 'ملغاة', refunded: 'مستردة' }[j.invoice.statusCode] || String(j.invoice.statusCode || '—');
-        var inactive = j.deleted === true || ['cancelled', 'refunded'].indexOf(j.invoice.statusCode) >= 0;
-        if (!j.authentic) {
-          addVerdict('bad', '✗ البصمة غير مطابقة — قد تكون النسخة معدّلة أو لا تطابق سجل العيادة الحالي.');
-        } else if (j.deleted) {
-          addVerdict('warn', '⚠️ البصمة مطابقة لكن الفاتورة محذوفة من سجل العيادة.');
-        } else if (inactive) {
-          addVerdict('warn', '⚠️ البصمة مطابقة لكن حالة الفاتورة الحالية: ' + statusAr + '.');
-        } else {
-          addVerdict('ok', '✓ فاتورة أصلية — البصمة مطابقة لسجل العيادة.');
-        }
-        if (j.invoice.clinicName) addRow('العيادة', j.invoice.clinicName);
-        addRow('رقم الفاتورة', j.invoice.number || '—');
-        addRow('التاريخ', j.invoice.date || '—');
-        addRow('الإجمالي', Number(j.invoice.total || 0).toFixed(2));
-        addRow('الخصم', Number(j.invoice.discount || 0).toFixed(2));
-        addRow('الحالة الحالية', statusAr);
-        addRow('المريض', j.invoice.patientInitials || '—');
-        if (j.invoice.itemsCount !== null && j.invoice.itemsCount !== undefined) addRow('عدد البنود', String(j.invoice.itemsCount));
-        if (j.version === 1) addRow('إصدار الرمز', 'قديم (v1)');
-        addRow('بصمة الرمز', (j.verification.stampPrefix || '') + '… ' + (j.authentic ? '(مطابقة)' : '(غير مطابقة)'), true);
-        document.getElementById('footnote').textContent = 'تُعرض القيم من سجل العيادة الحالي — قارنها بالفاتورة المطبوعة.';
-      })
-      .catch(function () { fail('تعذر الاتصال — تحقق من الإنترنت وأعد المحاولة.'); });
+    var exportId = params.get('e') || '';
+    var payload = { action: 'verify', invoiceId: id, stamp: stamp, version: version, e: exportId };
+    post('invoice-verify', payload).then(function (res) {
+      var j = res.json;
+      finish();
+      if (!j.ok) {
+        if (j.error === 'rate_limited') addVerdict(el, 'warn', '⚠️ عدد كبير من المحاولات — أعد المحاولة بعد قليل.');
+        else if (j.error === 'unknown_invoice') addVerdict(el, 'bad', '✗ لا توجد فاتورة بهذا المعرّف في سجل العيادة.');
+        else addVerdict(el, 'bad', '✗ رمز التحقق غير صالح — تأكد من مسح رمز QR المطبوع كاملًا.');
+        return;
+      }
+      var statusAr = { pending: 'قيد الانتظار', partially_paid: 'مسددة جزئياً', paid: 'مسددة', cancelled: 'ملغاة', refunded: 'مستردة' }[j.invoice.statusCode] || String(j.invoice.statusCode || '—');
+      var inactive = j.deleted === true || ['cancelled', 'refunded'].indexOf(j.invoice.statusCode) >= 0;
+      if (!j.authentic) addVerdict(el, 'bad', '✗ البصمة غير مطابقة — قد تكون النسخة معدّلة أو لا تطابق سجل العيادة الحالي.');
+      else if (j.deleted) addVerdict(el, 'warn', '⚠️ البصمة مطابقة لكن الفاتورة محذوفة من سجل العيادة.');
+      else if (inactive) addVerdict(el, 'warn', '⚠️ البصمة مطابقة لكن حالة الفاتورة الحالية: ' + statusAr + '.');
+      else addVerdict(el, 'ok', '✓ فاتورة أصلية — البصمة مطابقة لسجل العيادة.');
+      var summary = section('ملخص سريع');
+      if (j.invoice.clinicName) addRow(summary, 'العيادة', j.invoice.clinicName);
+      addRow(summary, 'رقم الفاتورة', j.invoice.number || '—');
+      addRow(summary, 'التاريخ', j.invoice.date || '—');
+      addRow(summary, 'الإجمالي', Number(j.invoice.total || 0).toFixed(2));
+      addRow(summary, 'الخصم', Number(j.invoice.discount || 0).toFixed(2));
+      addRow(summary, 'الحالة الحالية', statusAr);
+      addRow(summary, 'المريض', j.invoice.patientInitials || '—');
+      if (j.invoice.itemsCount !== null && j.invoice.itemsCount !== undefined) addRow(summary, 'عدد البنود', String(j.invoice.itemsCount));
+      addRow(summary, 'بصمة الرمز', (j.verification.stampPrefix || '') + '… ' + (j.authentic ? '(مطابقة)' : '(غير مطابقة)'), true);
+      el.appendChild(summary);
+      renderSnapshot(j, el);
+      showPdfBox('invoice-verify', payload);
+      document.getElementById('footnote').textContent = 'قارن كل التفاصيل أعلاه مع الورقة المطبوعة، وارفع ملف PDF للتحقق الآلي من عدم تعديله.';
+    }).catch(function () { finish(); addVerdict(el, 'bad', '✗ تعذر الاتصال — تحقق من الإنترنت وأعد المحاولة.'); });
   }
 
   function verifyConsent() {
     var code = params.get('s') || '';
     var printedHash = params.get('h') || '';
-    post('consent-verify', { action: 'verify', code: code, h: printedHash })
-      .then(function (res) {
-        var j = res.json;
-        finish();
-        if (!j.ok) { addVerdict('bad', '✗ رمز غير صحيح — تأكد من مسح رمز QR المطبوع على الوثيقة.'); return; }
-        var date = j.signer && j.signer.signedAt ? new Date(j.signer.signedAt).toLocaleString('ar') : '—';
-        var statusAr = { signed: 'موقعة ومكتملة', pending: 'بانتظار التوقيع', rejected: 'مرفوضة من المريض', voided: 'ملغاة من العيادة', expired: 'منتهية الصلاحية' }[j.consent.status] || String(j.consent.status || '—');
-        var typeAr = { patient: 'المريض', witness: 'الشاهد', guardian: 'ولي الأمر', doctor: 'الطبيب' }[j.signer.type] || String(j.signer.type || '—');
-        var revoked = j.revoked === true;
-        var deleted = j.consent.deleted === true;
-        var hashStamped = j.verification.hashStamped === true;
-        var hashMatches = j.verification.hashMatches;
-        var qrHashBad = j.verification.qrHashChecked === true && j.verification.qrHashMatches === false;
-        if (deleted) addVerdict('bad', '✗ سجل الموافقة محذوف — لم يعد صالحًا كدليل.');
-        else if (qrHashBad) addVerdict('bad', '✗ بصمة الرمز المطبوع لا تطابق بصمة سجل الموافقة — قد يكون الرمز مستبدلاً. راجع العيادة.');
-        else if (hashStamped && hashMatches === false) addVerdict('bad', '✗ البصمة غير مطابقة — المحتوى تغيّر بعد التوقيع. راجع العيادة.');
-        else if (revoked || ['rejected', 'voided'].indexOf(j.consent.status) >= 0) addVerdict('warn', 'التوقيع مسجل لكن حالته الحالية: ' + statusAr);
-        else if (j.consent.status === 'signed' && hashMatches === true) addVerdict('ok', '✓ توثيق سليم — التوقيع أصيل والبصمة مطابقة للمحتوى الحالي.');
-        else if (j.consent.status === 'signed' && !hashStamped) addVerdict('warn', '⚠️ التوقيع موجود لكن لا تتوفر بصمة للمستند — لم يتم التحقق من سلامة المحتوى. يُرجى مراجعة العيادة.');
-        else if (j.consent.status === 'signed' && hashMatches === null) addVerdict('warn', '⚠️ تعذّر إعادة حساب بصمة المستند — لم يتم التحقق من سلامة المحتوى.');
-        else addVerdict('warn', 'التوقيع مسجل — حالة الموافقة الحالية: ' + statusAr);
-        addRow('الموقّع', typeAr + ' — ' + (j.signer.initials || '—'));
-        addRow('المريض', j.consent.patientInitials || '—');
-        addRow('تاريخ التوقيع', date);
-        addRow('حالة الموافقة', statusAr);
-        if (hashStamped) {
-          var matchLabel = hashMatches === true ? '(مطابقة)' : (hashMatches === false ? '(غير مطابقة!)' : '(تعذّر التحقق)');
-          addRow('بصمة المستند', (j.verification.hashFull || j.verification.hashPrefix || '') + ' ' + matchLabel, true);
-        } else {
-          addRow('بصمة المستند', 'غير متوفرة — لم يتم التحقق من سلامة المحتوى');
-        }
-        if (j.verification.qrHashChecked === true) addRow('بصمة رمز QR', j.verification.qrHashMatches === true ? 'مطابقة للبصمة المخزنة ✓' : 'غير مطابقة ✗');
-        document.getElementById('footnote').textContent = 'يُظهر هذا النظام حالة التوقيع فقط — لا يكشف أي محتوى طبي.';
-      })
-      .catch(function () { fail('تعذر الاتصال — تحقق من الإنترنت وأعد المحاولة.'); });
+    var exportId = params.get('e') || '';
+    var payload = { action: 'verify', code: code, h: printedHash, e: exportId };
+    post('consent-verify', payload).then(function (res) {
+      var j = res.json;
+      finish();
+      if (!j.ok) { addVerdict(el, 'bad', '✗ رمز غير صحيح — تأكد من مسح رمز QR المطبوع على الوثيقة.'); return; }
+      var date = j.signer && j.signer.signedAt ? new Date(j.signer.signedAt).toLocaleString('ar') : '—';
+      var statusAr = { signed: 'موقعة ومكتملة', pending: 'بانتظار التوقيع', rejected: 'مرفوضة من المريض', voided: 'ملغاة من العيادة', expired: 'منتهية الصلاحية' }[j.consent.status] || String(j.consent.status || '—');
+      var typeAr = { patient: 'المريض', witness: 'الشاهد', guardian: 'ولي الأمر', doctor: 'الطبيب' }[j.signer.type] || String(j.signer.type || '—');
+      var revoked = j.revoked === true;
+      var deleted = j.consent.deleted === true;
+      var hashStamped = j.verification.hashStamped === true;
+      var hashMatches = j.verification.hashMatches;
+      var qrHashBad = j.verification.qrHashChecked === true && j.verification.qrHashMatches === false;
+      if (deleted) addVerdict(el, 'bad', '✗ سجل الموافقة محذوف — لم يعد صالحًا كدليل.');
+      else if (qrHashBad) addVerdict(el, 'bad', '✗ بصمة الرمز المطبوع لا تطابق بصمة سجل الموافقة — قد يكون الرمز مستبدلاً. راجع العيادة.');
+      else if (hashStamped && hashMatches === false) addVerdict(el, 'bad', '✗ البصمة غير مطابقة — المحتوى تغيّر بعد التوقيع. راجع العيادة.');
+      else if (revoked || ['rejected', 'voided'].indexOf(j.consent.status) >= 0) addVerdict(el, 'warn', 'التوقيع مسجل لكن حالته الحالية: ' + statusAr);
+      else if (j.consent.status === 'signed' && hashMatches === true) addVerdict(el, 'ok', '✓ توثيق سليم — التوقيع أصيل والبصمة مطابقة للمحتوى الحالي.');
+      else if (j.consent.status === 'signed' && !hashStamped) addVerdict(el, 'warn', '⚠️ التوقيع موجود لكن لا تتوفر بصمة للمستند — لم يتم التحقق من سلامة المحتوى. يُرجى مراجعة العيادة.');
+      else if (j.consent.status === 'signed' && hashMatches === null) addVerdict(el, 'warn', '⚠️ تعذّر إعادة حساب بصمة المستند — لم يتم التحقق من سلامة المحتوى.');
+      else addVerdict(el, 'warn', 'التوقيع مسجل — حالة الموافقة الحالية: ' + statusAr);
+      var summary = section('ملخص التوقيع');
+      addRow(summary, 'الموقّع', typeAr + ' — ' + (j.signer.initials || '—'));
+      addRow(summary, 'المريض', j.consent.patientInitials || '—');
+      addRow(summary, 'تاريخ التوقيع', date);
+      addRow(summary, 'حالة الموافقة', statusAr);
+      if (hashStamped) {
+        var matchLabel = hashMatches === true ? '(مطابقة)' : (hashMatches === false ? '(غير مطابقة!)' : '(تعذّر التحقق)');
+        addRow(summary, 'بصمة المستند', (j.verification.hashFull || j.verification.hashPrefix || '') + ' ' + matchLabel, true);
+      } else {
+        addRow(summary, 'بصمة المستند', 'غير متوفرة — لم يتم التحقق من سلامة المحتوى');
+      }
+      if (j.verification.qrHashChecked === true) addRow(summary, 'بصمة رمز QR', j.verification.qrHashMatches === true ? 'مطابقة للبصمة المخزنة ✓' : 'غير مطابقة ✗');
+      el.appendChild(summary);
+      renderSnapshot(j, el);
+      showPdfBox('consent-verify', payload);
+      document.getElementById('footnote').textContent = 'قارن التفاصيل أعلاه مع الوثيقة، وارفع ملف PDF للتحقق الآلي من عدم تعديله.';
+    }).catch(function () { finish(); addVerdict(el, 'bad', '✗ تعذر الاتصال — تحقق من الإنترنت وأعد المحاولة.'); });
   }
 
   function verifyChat() {
@@ -188,35 +392,37 @@
     var count = params.get('count') || '';
     var ts = params.get('ts') || '';
     var sha = params.get('sha256') || '';
-    post('chat-verify', { action: 'verify', id: id, conv: conv, count: count, ts: ts, sha256: sha })
-      .then(function (res) {
-        var j = res.json;
-        finish();
-        if (!j.ok) {
-          if (j.error === 'rate_limited') addVerdict('warn', '⚠️ عدد كبير من المحاولات — أعد المحاولة بعد قليل.');
-          else if (j.error === 'unknown_export') addVerdict('bad', '✗ بصمة غير مسجلة — لم يُعثر على سجل تصدير مطابق لدى Dentalis.');
-          else addVerdict('bad', 'رمز التحقق غير صالح — امسح رمز QR المطبوع كاملًا.');
-          return;
-        }
-        if (j.registered === true && j.verified === true) addVerdict('ok', '✓ محضر موثّق — البصمة مسجلة لدى Dentalis ومطابقة للرمز.');
-        else if (j.registered === true) addVerdict('bad', '✗ بصمة الرمز لا تطابق السجل — قد يكون الرمز مستبدلاً أو معدلاً.');
-        else addVerdict('warn', '⚠️ بصمة سلامة غير مسجلة — لم يتم التأكد من صدورها عن Dentalis.');
-        if (j.clinicName) addRow('العيادة', j.clinicName);
-        addRow('بصمة السلامة (SHA-256)', j.digest || '—', true);
-        addRow('عدد الرسائل', j.count != null ? String(j.count) : '—');
-        addRow('تاريخ التصدير', j.exportedAtUtc || '—');
-        addRow('المحادثة', j.conversationPrefix || '—');
-        addRow('الحالة', j.registered === true ? (j.verified === true ? 'مسجلة ومطابقة ✓' : 'مسجلة لكن غير مطابقة ✗') : 'غير مسجلة');
-        document.getElementById('footnote').textContent = 'لا يعرض هذا النظام أي محتوى من المحادثة — فقط بصمة السلامة وبيانات التسجيل.';
-      })
-      .catch(function () { fail('تعذر الاتصال — تحقق من الإنترنت وأعد المحاولة.'); });
+    var payload = { action: 'verify', id: id, conv: conv, count: count, ts: ts, sha256: sha };
+    post('chat-verify', payload).then(function (res) {
+      var j = res.json;
+      finish();
+      if (!j.ok) {
+        if (j.error === 'rate_limited') addVerdict(el, 'warn', '⚠️ عدد كبير من المحاولات — أعد المحاولة بعد قليل.');
+        else addVerdict(el, 'bad', 'رمز التحقق غير صالح — امسح رمز QR المطبوع كاملًا.');
+        return;
+      }
+      if (j.registered === true && j.verified === true) addVerdict(el, 'ok', '✓ محضر موثّق — البصمة مسجلة لدى Dentalis ومطابقة للرمز.');
+      else if (j.registered === true) addVerdict(el, 'bad', '✗ بصمة الرمز لا تطابق السجل — قد يكون الرمز مستبدلاً أو معدلاً.');
+      else addVerdict(el, 'warn', '⚠️ بصمة سلامة غير مسجلة — لم يتم التأكد من صدورها عن Dentalis.');
+      var summary = section('ملخص التحقق');
+      if (j.clinicName) addRow(summary, 'العيادة', j.clinicName);
+      addRow(summary, 'بصمة السلامة (SHA-256)', j.digest || '—', true);
+      addRow(summary, 'عدد الرسائل', j.count != null ? String(j.count) : '—');
+      addRow(summary, 'تاريخ التصدير', j.exportedAtUtc || '—');
+      addRow(summary, 'المحادثة', j.conversationPrefix || '—');
+      addRow(summary, 'الحالة', j.registered === true ? (j.verified === true ? 'مسجلة ومطابقة ✓' : 'مسجلة لكن غير مطابقة ✗') : 'غير مسجلة');
+      el.appendChild(summary);
+      renderSnapshot(j, el);
+      showPdfBox('chat-verify', payload);
+      document.getElementById('footnote').textContent = 'قارن التفاصيل أعلاه مع المحضر المطبوع، وارفع ملف PDF للتحقق الآلي من عدم تعديله.';
+    }).catch(function () { finish(); addVerdict(el, 'bad', '✗ تعذر الاتصال — تحقق من الإنترنت وأعد المحاولة.'); });
   }
 
   setupHeader();
   if (type === 'invoice') verifyInvoice();
   else if (type === 'consent') verifyConsent();
   else if (type === 'chat') verifyChat();
-  else fail('نوع المستند غير معروف.');
+  else { finish(); addVerdict(el, 'bad', 'نوع المستند غير معروف.'); }
 })();
 </script>
 </body>
