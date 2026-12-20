@@ -144,7 +144,74 @@
     } else if (type === 'chat') {
       title.textContent = '🔐 التحقق من محضر محادثة';
       sub.textContent = 'Dentalis Chat Transcript Verification';
+    } else if (type === 'document') {
+      title.textContent = '🔐 التحقق من مستند';
+      sub.textContent = 'Dentalis Document Verification';
     }
+  }
+
+  function genericLabel(k) {
+    return String(k).replace(/_/g, ' ');
+  }
+
+  function renderGenericValue(parent, key, value) {
+    if (value === null || value === undefined) return;
+    if (typeof value !== 'object') {
+      var s = String(value);
+      if (s.trim() === '') return;
+      if (s.length > 300) {
+        var sub = section(genericLabel(key));
+        sub.appendChild(make('div', 'pre', s));
+        parent.appendChild(sub);
+      } else {
+        var rowBox = make('div');
+        addRow(rowBox, genericLabel(key), s);
+        parent.appendChild(rowBox.firstChild);
+      }
+      return;
+    }
+    if (Array.isArray(value)) {
+      if (value.length === 0) return;
+      var s = section(genericLabel(key) + ' (' + value.length + ')');
+      if (typeof value[0] === 'object' && value[0] !== null) {
+        var keys = [];
+        value.forEach(function (it) {
+          if (it && typeof it === 'object') {
+            Object.keys(it).forEach(function (k) {
+              if (keys.indexOf(k) < 0 && it[k] !== null && typeof it[k] !== 'object') keys.push(k);
+            });
+          }
+        });
+        s.appendChild(table(
+          keys.map(genericLabel),
+          value.map(function (it) {
+            return keys.map(function (k) { return it && it[k] != null ? String(it[k]) : '—'; });
+          })
+        ));
+      } else {
+        s.appendChild(make('div', 'pre', value.join(', ')));
+      }
+      parent.appendChild(s);
+      return;
+    }
+    var sub = section(genericLabel(key));
+    Object.keys(value).forEach(function (k) {
+      renderGenericValue(sub, k, value[k]);
+    });
+    parent.appendChild(sub);
+  }
+
+  function renderGenericSnapshot(snap, parent) {
+    if (!snap || typeof snap !== 'object') return;
+    var s = section('تفاصيل المستند الكاملة');
+    if (typeof snap.title === 'string' && snap.title.trim()) {
+      addRow(s, 'العنوان', snap.title);
+    }
+    Object.keys(snap).forEach(function (k) {
+      if (k === 'title') return;
+      renderGenericValue(s, k, snap[k]);
+    });
+    parent.appendChild(s);
   }
 
   function renderInvoiceSnapshot(snap, parent) {
@@ -256,6 +323,7 @@
     if (type === 'invoice') renderInvoiceSnapshot(snap, parent);
     else if (type === 'consent') renderConsentSnapshot(snap, parent);
     else if (type === 'chat') renderChatSnapshot(snap, parent);
+    else if (type === 'document') renderGenericSnapshot(snap, parent);
     if (j.snapshotSource === 'live') {
       parent.appendChild(make('div', 'muted', '⚠️ هذا الرمز قديم (لا يحتوي معرّف إصدار)؛ التفاصيل أعلاه من السجل الحالي. أعد تصدير المستند للحصول على لقطة إصدار ثابتة وقابلية التحقق من ملف PDF.'));
     }
@@ -418,10 +486,37 @@
     }).catch(function () { finish(); addVerdict(el, 'bad', '✗ تعذر الاتصال — تحقق من الإنترنت وأعد المحاولة.'); });
   }
 
+  function verifyDocument() {
+    var e = params.get('e') || '';
+    var payload = { action: 'verify', e: e };
+    post('document-verify', payload).then(function (res) {
+      var j = res.json;
+      finish();
+      if (!j.ok) {
+        if (j.error === 'rate_limited') addVerdict(el, 'warn', '⚠️ عدد كبير من المحاولات — أعد المحاولة بعد قليل.');
+        else if (j.error === 'unknown_export') addVerdict(el, 'bad', '✗ مستند غير مسجل — لم يُعثر على لقطة إصدار مطابقة لدى Dentalis.');
+        else addVerdict(el, 'bad', '✗ رمز التحقق غير صالح.');
+        return;
+      }
+      addVerdict(el, 'ok', '✓ مستند موثّق — مسجّل لدى Dentalis مع لقطة كاملة وقت الإصدار.');
+      var summary = section('ملخص التحقق');
+      addRow(summary, 'نوع المستند', String(j.docType || '—'));
+      addRow(summary, 'معرّف المستند', String(j.refId || '—'));
+      addRow(summary, 'تاريخ الإصدار', String(j.issuedAt || '—'));
+      if (j.clinicName) addRow(summary, 'العيادة', j.clinicName);
+      if (j.contentHash) addRow(summary, 'البصمة', String(j.contentHash), true);
+      el.appendChild(summary);
+      renderSnapshot(j, el);
+      showPdfBox('document-verify', payload);
+      document.getElementById('footnote').textContent = 'قارن كل التفاصيل أعلاه مع النسخة المطبوعة، وارفع ملف PDF للتحقق الآلي من عدم تعديله.';
+    }).catch(function () { finish(); addVerdict(el, 'bad', '✗ تعذر الاتصال — تحقق من الإنترنت وأعد المحاولة.'); });
+  }
+
   setupHeader();
   if (type === 'invoice') verifyInvoice();
   else if (type === 'consent') verifyConsent();
   else if (type === 'chat') verifyChat();
+  else if (type === 'document') verifyDocument();
   else { finish(); addVerdict(el, 'bad', 'نوع المستند غير معروف.'); }
 })();
 </script>
