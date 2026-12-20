@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A6%B7%3C/text%3E%3C/svg%3E">
 <title>التحقق من مستند — Dentalis</title>
 <style>
   :root {
@@ -581,6 +582,17 @@
     consentId: 'معرّف الموافقة',
     prescriptionId: 'معرّف الوصفة',
     prescriptionNumber: 'رقم الوصفة',
+    name: 'الاسم',
+    isUrgent: 'عاجل',
+    route: 'طريق الإعطاء',
+    startDate: 'تاريخ البداية',
+    endDate: 'تاريخ النهاية',
+    toothName: 'السن',
+    treatmentTypeName: 'العلاج',
+    subOptionName: 'الاختيار الفرعي',
+    costAtTimeOfInvoice: 'التكلفة',
+    remainingAmount: 'المتبقي',
+    isDeleted: 'محذوف',
     planName: 'خطة العلاج',
     planId: 'معرّف الخطة',
     treatmentName: 'العلاج',
@@ -801,6 +813,8 @@
   function makeTable(headers, rows) {
     var wrap = make('div', 'table-wrap');
     var tbl = make('table');
+    var colCount = headers.length || 1;
+    tbl.style.minWidth = Math.max(colCount <= 3 ? 300 : 430, colCount * 104) + 'px';
     var thead = make('thead');
     var tr = make('tr');
     headers.forEach(function (h) { tr.appendChild(make('th', '', h)); });
@@ -969,6 +983,20 @@
           Object.keys(item).forEach(function (k) {
             if (cols.indexOf(k) < 0 && (item[k] === null || typeof item[k] !== 'object')) cols.push(k);
           });
+        });
+        var colPriority = [
+          'drugName', 'genericName', 'strength', 'form', 'doseAmount', 'doseUnit',
+          'frequency', 'frequencyValue', 'frequencyPeriod', 'durationDays', 'instructions',
+          'tooth', 'toothNumber', 'tooth_name', 'treatmentName', 'name', 'description',
+          'date', 'status', 'cost', 'price', 'amount', 'notes', 'id'
+        ];
+        cols.sort(function (a, b) {
+          var ia = colPriority.indexOf(a);
+          var ib = colPriority.indexOf(b);
+          if (ia < 0 && ib < 0) return 0;
+          if (ia < 0) return 1;
+          if (ib < 0) return -1;
+          return ia - ib;
         });
         if (cols.length) {
           block.appendChild(makeTable(
@@ -1307,7 +1335,7 @@
     if (changes.notesChanged) push('ملاحظات', changes.notesAtIssue, changes.currentNotes);
     var extras = [];
     if (changes.paymentsAfterIssue > 0) {
-      extras.push('تمت إضافة ' + changes.paymentsAfterIssue + ' دفعة جديدة إلى الفاتورة بعد تاريخ الإصدار.');
+      extras.push('تمت إضافة دفعات جديدة إلى الفاتورة بعد تاريخ الإصدار: ' + changes.paymentsAfterIssue + '.');
     }
     if (!rows.length && !extras.length) return;
     var panel = make('section', 'panel');
