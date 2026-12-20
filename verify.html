@@ -2,318 +2,1192 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>التحقق من مستند - Dentalis</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>التحقق من مستند — Dentalis</title>
 <style>
-  * { box-sizing: border-box; }
-  body { font-family:'Segoe UI',Tahoma,Arial,sans-serif; background:linear-gradient(135deg,#1e3a8a 0%,#0f172a 100%);
-         min-height:100vh; padding:20px; margin:0; }
-  .card { max-width:640px; margin:32px auto; background:#fff; border-radius:20px;
-          box-shadow:0 10px 40px rgba(0,0,0,.25); overflow:hidden; }
-  .head { background:linear-gradient(135deg,#1d4ed8 0%,#1e3a8a 100%); color:#fff; padding:22px; text-align:center; }
-  .head h1 { font-size:1.25rem; margin:0; font-weight:700; }
-  .head p { margin:6px 0 0; font-size:.85rem; opacity:.85; }
-  .body { padding:22px; color:#1f2937; }
-  .verdict { border-radius:14px; padding:14px 16px; margin:12px 0; font-weight:700; font-size:.98rem; line-height:1.6; }
-  .ok { background:#e8f5e9; color:#1b5e20; border:1px solid #81c784; }
-  .bad { background:#ffebee; color:#b71c1c; border:1px solid #e57373; }
-  .warn { background:#fff8e1; color:#8d6e00; border:1px solid #ffd54f; }
-  .row { display:flex; justify-content:space-between; gap:12px; padding:7px 4px; border-bottom:1px dashed #e5e7eb; font-size:.88rem; text-align:right; }
-  .row b { color:#1e3a8a; white-space:nowrap; }
-  .row span { word-break:break-word; }
-  .mono { font-family:Consolas,monospace; font-size:.78rem; word-break:break-all; }
-  .section { margin-top:16px; text-align:right; }
-  .section h2 { font-size:.95rem; color:#1e3a8a; margin:0 0 8px; border-bottom:2px solid #dbeafe; padding-bottom:5px; }
-  .section h3 { font-size:.85rem; color:#374151; margin:12px 0 6px; }
-  table { width:100%; border-collapse:collapse; font-size:.8rem; margin-bottom:8px; }
-  th, td { border:1px solid #e5e7eb; padding:5px 6px; text-align:right; vertical-align:top; }
-  th { background:#f3f4f6; color:#374151; }
-  .pre { white-space:pre-wrap; background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:10px; font-size:.83rem; line-height:1.7; }
-  .messages { max-height:360px; overflow:auto; border:1px solid #e5e7eb; border-radius:8px; }
-  .msg { padding:8px; border-bottom:1px solid #f3f4f6; font-size:.82rem; }
-  .msg .meta { color:#6b7280; font-size:.72rem; margin-bottom:3px; }
-  .pdf-box { margin-top:16px; border:1px dashed #93c5fd; border-radius:12px; padding:12px; background:#eff6ff; }
-  .pdf-box h3 { margin:0 0 8px; font-size:.9rem; color:#1e40af; }
-  .pdf-box input { max-width:100%; font-size:.82rem; margin-bottom:8px; }
-  .btn { background:#1d4ed8; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-size:.85rem; cursor:pointer; }
-  .btn:disabled { opacity:.6; }
-  .muted { color:#6b7280; font-size:.8rem; margin-top:12px; line-height:1.6; }
+  :root {
+    --teal-950:#0b2e2f;
+    --teal-900:#0f3d3e;
+    --teal-700:#0f766e;
+    --teal-600:#0d9488;
+    --teal-50:#f0fdfa;
+    --ink:#0f172a;
+    --muted:#64748b;
+    --line:#e2e8f0;
+    --bg:#f1f5f9;
+    --card:#ffffff;
+    --ok:#15803d;
+    --ok-bg:#f0fdf4;
+    --ok-line:#86efac;
+    --warn:#b45309;
+    --warn-bg:#fffbeb;
+    --warn-line:#fcd34d;
+    --bad:#b91c1c;
+    --bad-bg:#fef2f2;
+    --bad-line:#fca5a5;
+    --info:#1d4ed8;
+    --info-bg:#eff6ff;
+    --info-line:#93c5fd;
+    --radius:18px;
+    --shadow:0 10px 30px rgba(15,23,42,.08), 0 2px 8px rgba(15,23,42,.04);
+  }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body {
+    margin:0;
+    font-family:'Segoe UI', Tahoma, 'Noto Sans Arabic', system-ui, -apple-system, Arial, sans-serif;
+    background:
+      radial-gradient(1200px 500px at 85% -10%, #ccfbf1 0%, transparent 60%),
+      radial-gradient(900px 400px at 0% 0%, #dbeafe 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+    line-height:1.55;
+  }
   .hidden { display:none !important; }
-  .spinner { width:26px; height:26px; border:3px solid #dbeafe; border-top-color:#1d4ed8; border-radius:50%;
-             animation:spin 1s linear infinite; margin:0 auto 10px; }
+
+  /* Header */
+  .hero {
+    background:linear-gradient(135deg, var(--teal-900) 0%, var(--teal-700) 55%, #0e7490 100%);
+    color:#fff;
+    padding:20px 16px 58px;
+    position:relative;
+    overflow:hidden;
+  }
+  .hero::after {
+    content:'';
+    position:absolute;
+    inset:auto -10% -60% -10%;
+    height:180px;
+    background:radial-gradient(ellipse at center, rgba(255,255,255,.22) 0%, transparent 65%);
+    pointer-events:none;
+  }
+  .hero-inner {
+    max-width:1080px;
+    margin:0 auto;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:12px;
+    text-align:center;
+    position:relative;
+    z-index:1;
+  }
+  .brand {
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.22);
+    padding:5px 13px;
+    border-radius:999px;
+    font-size:.8rem;
+    backdrop-filter:blur(6px);
+  }
+  .brand-mark { font-size:1rem; line-height:1; }
+  .brand-name { font-weight:800; letter-spacing:.3px; }
+  .brand-tag { opacity:.82; border-inline-start:1px solid rgba(255,255,255,.3); padding-inline-start:8px; }
+  .hero h1 { margin:0; font-size:clamp(1.15rem, 2.6vw, 1.55rem); font-weight:800; letter-spacing:-.2px; }
+  .hero p { margin:0; font-size:.8rem; opacity:.85; letter-spacing:.2px; }
+
+  /* Layout */
+  .container { max-width:1080px; margin:-36px auto 0; padding:0 16px 36px; position:relative; }
+  .verdict { margin-bottom:16px; }
+  .layout { display:grid; grid-template-columns:320px minmax(0,1fr); gap:16px; align-items:start; }
+  .side-col { display:flex; flex-direction:column; gap:16px; min-width:0; position:sticky; top:16px; }
+  .main-col { display:flex; flex-direction:column; gap:16px; min-width:0; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns:1fr; }
+    .side-col { position:static; }
+  }
+
+  /* Panels */
+  .panel {
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:18px;
+    min-width:0;
+  }
+  .sec-title {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:.96rem;
+    font-weight:800;
+    color:var(--teal-950);
+    margin:0 0 12px;
+    padding-bottom:9px;
+    border-bottom:2px solid var(--teal-50);
+  }
+  .sec-title .ico { font-size:1.05rem; line-height:1; }
+  .sub-title {
+    font-size:.84rem;
+    font-weight:800;
+    color:#334155;
+    margin:14px 0 6px;
+    padding:0;
+  }
+  .doc-title {
+    font-size:1.02rem;
+    font-weight:800;
+    color:var(--teal-900);
+    background:var(--teal-50);
+    border:1px solid #ccfbf1;
+    border-radius:12px;
+    padding:10px 12px;
+    margin-bottom:10px;
+  }
+  .muted { color:var(--muted); font-size:.82rem; line-height:1.6; }
+  .pre {
+    white-space:pre-wrap;
+    word-break:break-word;
+    background:#f8fafc;
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:11px 12px;
+    font-size:.86rem;
+    line-height:1.75;
+    max-height:420px;
+    overflow:auto;
+    color:#1e293b;
+  }
+
+  /* Verdict */
+  .verdict-card {
+    border-radius:var(--radius);
+    padding:17px 18px;
+    display:flex;
+    gap:14px;
+    align-items:flex-start;
+    border:1px solid var(--line);
+    background:var(--card);
+    box-shadow:var(--shadow);
+  }
+  .verdict-card.ok { background:linear-gradient(180deg, var(--ok-bg), #fff); border-color:var(--ok-line); }
+  .verdict-card.warn { background:linear-gradient(180deg, var(--warn-bg), #fff); border-color:var(--warn-line); }
+  .verdict-card.bad { background:linear-gradient(180deg, var(--bad-bg), #fff); border-color:var(--bad-line); }
+  .verdict-card.info { background:linear-gradient(180deg, var(--info-bg), #fff); border-color:var(--info-line); }
+  .v-icon {
+    width:44px;
+    height:44px;
+    border-radius:14px;
+    display:grid;
+    place-items:center;
+    font-size:1.25rem;
+    font-weight:800;
+    flex:none;
+    background:rgba(15,23,42,.05);
+  }
+  .verdict-card.ok .v-icon { background:#dcfce7; color:var(--ok); }
+  .verdict-card.warn .v-icon { background:#fef3c7; color:var(--warn); }
+  .verdict-card.bad .v-icon { background:#fee2e2; color:var(--bad); }
+  .verdict-card.info .v-icon { background:#dbeafe; color:var(--info); }
+  .v-body-wrap { flex:1; min-width:0; }
+  .v-title { font-weight:800; font-size:1.02rem; margin:0 0 3px; color:var(--ink); }
+  .v-text { margin:0; color:#475569; font-size:.88rem; line-height:1.65; }
+  .v-badges { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
+  .badge {
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    font-size:.73rem;
+    font-weight:700;
+    padding:3px 9px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:#f8fafc;
+    color:#334155;
+    line-height:1.5;
+  }
+  .badge.ok { background:var(--ok-bg); border-color:var(--ok-line); color:var(--ok); }
+  .badge.warn { background:var(--warn-bg); border-color:var(--warn-line); color:var(--warn); }
+  .badge.bad { background:var(--bad-bg); border-color:var(--bad-line); color:var(--bad); }
+  .badge.info { background:var(--info-bg); border-color:var(--info-line); color:var(--info); }
+
+  /* Notice */
+  .notice {
+    border-radius:14px;
+    padding:12px 14px;
+    display:flex;
+    gap:10px;
+    align-items:flex-start;
+    border:1px solid;
+    font-size:.86rem;
+    line-height:1.65;
+    margin-bottom:12px;
+  }
+  .notice:last-child { margin-bottom:0; }
+  .notice.warn { background:var(--warn-bg); border-color:var(--warn-line); color:#78350f; }
+  .notice.info { background:var(--info-bg); border-color:var(--info-line); color:#1e3a8a; }
+  .notice.ok { background:var(--ok-bg); border-color:var(--ok-line); color:#14532d; }
+  .notice.bad { background:var(--bad-bg); border-color:var(--bad-line); color:#7f1d1d; }
+  .notice .n-ico { font-size:1.05rem; line-height:1.35; flex:none; }
+  .notice strong { display:block; margin-bottom:2px; font-weight:800; }
+
+  /* Key/value rows */
+  .kv {
+    display:grid;
+    grid-template-columns:minmax(105px, .8fr) minmax(0, 1.4fr);
+    gap:10px;
+    padding:8px 0;
+    border-bottom:1px dashed var(--line);
+    font-size:.87rem;
+    align-items:start;
+  }
+  .kv:last-child { border-bottom:none; padding-bottom:0; }
+  .kv .k { color:var(--muted); font-weight:600; }
+  .kv .v { color:var(--ink); font-weight:600; overflow-wrap:anywhere; word-break:break-word; text-align:start; }
+  .kv .v.mono {
+    font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size:.76rem;
+    font-weight:500;
+    color:#334155;
+    direction:ltr;
+    unicode-bidi:embed;
+    word-break:break-all;
+  }
+  .side-col .kv { grid-template-columns:minmax(82px, .75fr) minmax(0, 1.35fr); font-size:.84rem; padding:7px 0; }
+  @media (max-width: 560px) {
+    .kv { grid-template-columns:1fr; gap:2px; padding:8px 0; }
+    .kv .k { font-size:.76rem; }
+    .kv .v { font-size:.88rem; }
+  }
+
+  /* Tables */
+  .table-wrap {
+    width:100%;
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+    border:1px solid var(--line);
+    border-radius:12px;
+    margin:6px 0 4px;
+  }
+  table { width:100%; border-collapse:collapse; font-size:.81rem; min-width:480px; }
+  th {
+    background:#f8fafc;
+    color:#475569;
+    font-weight:700;
+    font-size:.74rem;
+    text-align:start;
+    padding:9px 10px;
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+  }
+  td {
+    padding:9px 10px;
+    border-bottom:1px solid #f1f5f9;
+    vertical-align:top;
+    color:#1e293b;
+    overflow-wrap:anywhere;
+    word-break:break-word;
+  }
+  tr:last-child td { border-bottom:none; }
+  table.diff td:nth-child(2) { color:#9f1239; background:#fff1f2; }
+  table.diff td:nth-child(3) { color:#166534; background:#f0fdf4; font-weight:700; }
+  table.diff th:nth-child(2) { color:#9f1239; }
+  table.diff th:nth-child(3) { color:#166534; }
+
+  /* Generic rendering blocks */
+  .sub-block { margin-top:12px; }
+  .sub-block:first-child { margin-top:0; }
+  .nested-item {
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:10px 12px;
+    margin-top:10px;
+    background:#f8fafc;
+  }
+  .nested-item .nested-item { background:#fff; margin-top:8px; }
+  .nested-title {
+    font-size:.82rem;
+    font-weight:800;
+    color:var(--teal-900);
+    margin-bottom:6px;
+    padding-bottom:5px;
+    border-bottom:1px dashed #cbd5e1;
+  }
+  details.details-block {
+    margin-top:10px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:9px 12px;
+    background:#f8fafc;
+  }
+  details.details-block summary {
+    cursor:pointer;
+    font-weight:800;
+    font-size:.84rem;
+    color:#334155;
+    outline:none;
+  }
+  details.details-block[open] summary { margin-bottom:8px; }
+
+  /* Chat messages */
+  .msg-list {
+    margin-top:8px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    max-height:520px;
+    overflow:auto;
+    background:#f8fafc;
+  }
+  .msg-item { padding:9px 12px; border-bottom:1px solid var(--line); background:#fff; }
+  .msg-item:last-child { border-bottom:none; }
+  .msg-meta { font-size:.72rem; color:var(--muted); margin-bottom:3px; }
+  .msg-body { font-size:.85rem; color:#1e293b; white-space:pre-wrap; word-break:break-word; }
+
+  /* PDF box */
+  .pdf-box { margin-top:16px; border:1.5px dashed var(--info-line); background:linear-gradient(180deg, var(--info-bg), #fff); }
+  .pdf-head { display:flex; gap:11px; align-items:flex-start; }
+  .pdf-ico {
+    width:40px; height:40px; border-radius:12px; background:#dbeafe; color:var(--info);
+    display:grid; place-items:center; font-size:1.15rem; flex:none;
+  }
+  .pdf-title { margin:0 0 2px; font-size:.95rem; font-weight:800; color:#1e3a8a; }
+  .pdf-desc { margin:0; font-size:.82rem; color:#475569; line-height:1.65; }
+  .file-row { display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin-top:12px; }
+  .file-pick {
+    position:relative;
+    overflow:hidden;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    border:1px solid #bfdbfe;
+    background:#fff;
+    color:#1d4ed8;
+    border-radius:10px;
+    padding:8px 12px;
+    font-size:.83rem;
+    font-weight:700;
+    cursor:pointer;
+    user-select:none;
+  }
+  .file-pick input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
+  .btn {
+    border:none;
+    border-radius:10px;
+    padding:9px 16px;
+    font-size:.85rem;
+    font-weight:700;
+    cursor:pointer;
+    background:linear-gradient(135deg, var(--teal-700), var(--teal-600));
+    color:#fff;
+    box-shadow:0 4px 12px rgba(13,148,136,.25);
+    transition:filter .15s, opacity .15s;
+    font-family:inherit;
+  }
+  .btn:hover:not(:disabled) { filter:brightness(1.06); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; box-shadow:none; }
+  .file-name { font-size:.8rem; color:#475569; max-width:100%; overflow-wrap:anywhere; }
+  .pdf-hint { font-size:.78rem; color:var(--muted); margin-top:9px; line-height:1.65; }
+  #pdf-result { margin-top:10px; }
+  #pdf-result:empty { display:none; }
+  #pdf-result .verdict-mini {
+    border-radius:12px; padding:11px 13px; font-size:.85rem; font-weight:700; line-height:1.6; border:1px solid;
+  }
+  #pdf-result .verdict-mini.ok { background:var(--ok-bg); border-color:var(--ok-line); color:#14532d; }
+  #pdf-result .verdict-mini.bad { background:var(--bad-bg); border-color:var(--bad-line); color:#7f1d1d; }
+  #pdf-result .verdict-mini.warn { background:var(--warn-bg); border-color:var(--warn-line); color:#78350f; }
+
+  /* Loading / error */
+  .loading-panel { text-align:center; padding:36px 18px; }
+  .spinner {
+    width:30px; height:30px; border:3px solid #ccfbf1; border-top-color:var(--teal-600);
+    border-radius:50%; animation:spin 1s linear infinite; margin:0 auto 12px;
+  }
   @keyframes spin { to { transform:rotate(360deg); } }
+  .error-panel { text-align:center; padding:34px 18px; }
+  .error-panel .big { font-size:2rem; margin-bottom:8px; }
+  .error-panel h2 { margin:0 0 6px; font-size:1rem; color:var(--bad); }
+  .error-panel p { margin:0 auto; max-width:520px; color:#475569; font-size:.87rem; line-height:1.7; }
+  .error-panel .btn { margin-top:14px; }
+
+  .footnote { text-align:center; color:var(--muted); font-size:.8rem; line-height:1.7; margin:16px auto 0; max-width:760px; }
+  .site-foot { text-align:center; color:#94a3b8; font-size:.74rem; padding:0 16px 26px; }
+
+  @media (max-width: 560px) {
+    .container { padding:0 12px 28px; margin-top:-32px; }
+    .panel { padding:14px; border-radius:16px; }
+    .verdict-card { padding:14px; border-radius:16px; gap:11px; }
+    .v-icon { width:38px; height:38px; font-size:1.05rem; border-radius:12px; }
+    .v-title { font-size:.95rem; }
+    .hero { padding:16px 12px 52px; }
+    .brand { font-size:.75rem; }
+    .file-row { align-items:stretch; }
+    .file-pick, .file-row .btn { width:100%; justify-content:center; }
+    .btn { padding:10px 14px; }
+  }
+
+  @media print {
+    body { background:#fff; }
+    .hero { background:#fff; color:#000; padding:0 0 12px; border-bottom:2px solid #000; }
+    .hero::after { display:none; }
+    .brand { border-color:#cbd5e1; color:#000; background:#fff; }
+    .container { margin-top:14px; max-width:none; }
+    .panel, .verdict-card { box-shadow:none; break-inside:avoid; }
+    .layout { display:block; }
+    .side-col, .main-col { position:static; }
+    .main-col { margin-top:14px; }
+    #pdf-box, .site-foot, .no-print { display:none !important; }
+    .table-wrap, .pre, .msg-list { overflow:visible; max-height:none; }
+    table { min-width:0; }
+  }
 </style>
 </head>
 <body>
-<div class="card">
-  <div class="head">
-    <h1 id="page-title">🔐 التحقق من مستند</h1>
-    <p id="page-sub">Dentalis Verification</p>
-  </div>
-  <div class="body">
-    <div id="loading" style="text-align:center"><div class="spinner"></div><div id="loading-text">جاري التحقق…</div></div>
-    <div id="result" class="hidden"></div>
-    <div id="pdf-box" class="pdf-box hidden">
-      <h3>🔎 التحقق من ملف PDF الرقمي</h3>
-      <input type="file" id="pdf-file" accept="application/pdf">
-      <button class="btn" id="pdf-btn">تحقق من مطابقة الملف</button>
-      <div id="pdf-result" style="margin-top:10px"></div>
+<div id="app">
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="brand">
+        <span class="brand-mark">🦷</span>
+        <span class="brand-name">Dentalis</span>
+        <span class="brand-tag">التحقق العام</span>
+      </div>
+      <h1 id="page-title">🔐 التحقق من مستند</h1>
+      <p id="page-sub">Dentalis Document Verification</p>
     </div>
-    <div class="muted" id="footnote">لا يعرض هذا النظام إلا نتيجة التحقق والتفاصيل المخزنة للمستند.</div>
-  </div>
+  </header>
+
+  <main class="container">
+    <section id="loading" class="panel loading-panel">
+      <div class="spinner"></div>
+      <div id="loading-text">جاري التحقق من المستند…</div>
+    </section>
+
+    <section id="error-panel" class="panel error-panel hidden"></section>
+
+    <div id="content" class="hidden">
+      <div id="verdict" class="verdict"></div>
+      <div id="layout" class="layout hidden">
+        <aside id="side" class="side-col"></aside>
+        <section id="main-col" class="main-col"></section>
+      </div>
+      <section id="pdf-box" class="panel pdf-box hidden">
+        <div class="pdf-head">
+          <div class="pdf-ico">🔎</div>
+          <div>
+            <h3 class="pdf-title">التحقق من ملف PDF الرقمي</h3>
+            <p class="pdf-desc">ارفع نفس ملف PDF الأصلي للتحقق من أن بايتاته لم تُعدَّل. تُحسب بصمة SHA-256 داخل متصفحك فقط ولا يُرفع الملف نفسه إلى الإنترنت.</p>
+          </div>
+        </div>
+        <div class="file-row">
+          <label class="file-pick">
+            <span>📎 اختيار ملف PDF</span>
+            <input type="file" id="pdf-file" accept="application/pdf,.pdf">
+          </label>
+          <button class="btn" id="pdf-btn" disabled>تحقق من مطابقة الملف</button>
+          <span class="file-name" id="pdf-file-name"></span>
+        </div>
+        <div class="pdf-hint">يُقارن هذا الفحص بصمة الملف مع بصمة النسخة الأصلية المسجلة وقت الإصدار (وليس مع QR فقط). أي تعديل في الملف — ولو بحرف واحد — يغيّر البصمة ويظهر «ملف معدّل».</div>
+        <div id="pdf-result"></div>
+      </section>
+      <p id="footnote" class="footnote"></p>
+    </div>
+  </main>
+
+  <footer class="site-foot">Dentalis — نظام التحقق العام من المستندات والوثائق الطبية</footer>
 </div>
+
 <script>
 (function () {
+  'use strict';
+
   var params = new URLSearchParams(location.search);
   var rawApi = params.get('api') || '';
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(rawApi)) {
     rawApi = 'https://qvkfrjvvuhhmfdxmjvei.supabase.co';
   }
   var type = (params.get('type') || '').toLowerCase();
-  var el = document.getElementById('result');
   var loading = document.getElementById('loading');
+  var loadingText = document.getElementById('loading-text');
+  var errorPanel = document.getElementById('error-panel');
+  var content = document.getElementById('content');
+  var verdictEl = document.getElementById('verdict');
+  var layoutEl = document.getElementById('layout');
+  var sideEl = document.getElementById('side');
+  var mainEl = document.getElementById('main-col');
   var pdfBox = document.getElementById('pdf-box');
+  var pdfFile = document.getElementById('pdf-file');
+  var pdfFileName = document.getElementById('pdf-file-name');
+  var pdfBtn = document.getElementById('pdf-btn');
   var pdfResult = document.getElementById('pdf-result');
+  var footnote = document.getElementById('footnote');
   var lastPath = '';
   var lastPayload = null;
 
-  function finish() {
-    loading.classList.add('hidden');
-    el.classList.remove('hidden');
-    el.textContent = '';
-  }
+  var STATUS_AR = {
+    pending: 'قيد الانتظار',
+    partially_paid: 'مسددة جزئياً',
+    paid: 'مسددة',
+    cancelled: 'ملغاة',
+    refunded: 'مستردة',
+    signed: 'موقّعة ومكتملة',
+    rejected: 'مرفوضة',
+    voided: 'ملغاة',
+    expired: 'منتهية الصلاحية',
+    draft: 'مسودة'
+  };
+  var SIGNER_AR = { patient: 'المريض', witness: 'الشاهد', guardian: 'ولي الأمر', doctor: 'الطبيب' };
+  var DOCTYPE_AR = {
+    invoice: 'فاتورة',
+    consent: 'موافقة إلكترونية',
+    chat: 'محضر محادثة',
+    prescription: 'وصفة طبية',
+    treatment_plan: 'خطة علاج',
+    oral_map: 'خريطة الفم',
+    statement: 'كشف حساب',
+    medical_record: 'سجل طبي',
+    lab_ticket: 'تذكرة مختبر',
+    lab_report: 'تقرير مختبر',
+    lab_label: 'ملصق مختبر'
+  };
+  var LABELS = {
+    title: 'العنوان',
+    patientName: 'اسم المريض',
+    patientId: 'معرّف المريض',
+    patientPhone: 'هاتف المريض',
+    phone: 'الهاتف',
+    clinicName: 'العيادة',
+    clinicId: 'معرّف العيادة',
+    doctorName: 'الطبيب',
+    doctorId: 'معرّف الطبيب',
+    notes: 'ملاحظات',
+    status: 'الحالة',
+    statusCode: 'رمز الحالة',
+    statusAtIssue: 'الحالة عند الإصدار',
+    statusLabel: 'الحالة عند الإصدار',
+    createdAt: 'تاريخ الإنشاء',
+    updatedAt: 'آخر تحديث',
+    generationAt: 'تاريخ الإنشاء',
+    generatedAt: 'تاريخ الإنشاء',
+    issuedAt: 'تاريخ الإصدار',
+    signedAt: 'تاريخ التوقيع',
+    signedContentLanguage: 'لغة المحتوى الموقّع',
+    exportLanguage: 'لغة التصدير',
+    effectiveLang: 'لغة التصدير',
+    templateVersion: 'إصدار القالب',
+    content: 'المحتوى',
+    contentSnapshots: 'ترجمات المحتوى',
+    contentHash: 'بصمة المحتوى',
+    signatures: 'التواقيع',
+    signature: 'التوقيع',
+    signerType: 'الدور',
+    signerName: 'الاسم',
+    signingMethod: 'طريقة التوقيع',
+    documentHash: 'بصمة المستند',
+    consentId: 'معرّف الموافقة',
+    prescriptionId: 'معرّف الوصفة',
+    prescriptionNumber: 'رقم الوصفة',
+    planName: 'خطة العلاج',
+    planId: 'معرّف الخطة',
+    treatmentName: 'العلاج',
+    treatmentId: 'معرّف العلاج',
+    treatmentPlanId: 'معرّف خطة العلاج',
+    toothId: 'رقم السن',
+    toothNumber: 'رقم السن',
+    tooth: 'السن',
+    items: 'البنود',
+    payments: 'الدفعات',
+    invoices: 'الفواتير',
+    treatments: 'العلاجات',
+    plans: 'الخطط',
+    oralMap: 'الخريطة الفموية',
+    consents: 'الموافقات',
+    allergies: 'الحساسية',
+    diagnosis: 'التشخيص',
+    diagnoses: 'التشخيصات',
+    affectedTeeth: 'الأسنان المتأثرة',
+    numberingSystem: 'نظام ترقيم الأسنان',
+    sections: 'الأقسام',
+    drugs: 'الأدوية',
+    drugName: 'اسم الدواء',
+    genericName: 'الاسم العلمي',
+    strength: 'التركيز',
+    form: 'الشكل الصيدلاني',
+    doseAmount: 'الجرعة',
+    doseUnit: 'وحدة الجرعة',
+    dosage: 'الجرعة الموصوفة',
+    frequency: 'التكرار',
+    frequencyValue: 'قيمة التكرار',
+    frequencyPeriod: 'فترة التكرار',
+    durationDays: 'مدة العلاج (أيام)',
+    instructions: 'تعليمات الاستخدام',
+    age: 'العمر',
+    gender: 'الجنس',
+    currency: 'العملة',
+    totalAmount: 'الإجمالي',
+    discount: 'الخصم',
+    fixedDiscount: 'الخصم الثابت',
+    discountPercent: 'نسبة الخصم',
+    paid: 'المدفوع',
+    paidAmount: 'المدفوع',
+    paidAtIssue: 'المدفوع عند الإصدار',
+    remaining: 'المتبقي',
+    remainingAtIssue: 'المتبقي عند الإصدار',
+    amountDue: 'المتبقي',
+    totalBilled: 'إجمالي المفوتر',
+    totalDiscount: 'إجمالي الخصم',
+    totalPaid: 'إجمالي المدفوع',
+    totalOutstanding: 'إجمالي المتبقي',
+    invoiceId: 'معرّف الفاتورة',
+    invoiceNumber: 'رقم الفاتورة',
+    invoiceDate: 'تاريخ الفاتورة',
+    date: 'التاريخ',
+    method: 'طريقة الدفع',
+    paymentMethod: 'طريقة الدفع',
+    amountBase: 'المبلغ',
+    amountBaseCurrency: 'المبلغ',
+    planA: 'الخطة أ',
+    planB: 'الخطة ب',
+    costA: 'تكلفة الخطة أ',
+    costB: 'تكلفة الخطة ب',
+    difference: 'الفرق',
+    month: 'الشهر',
+    year: 'السنة',
+    monthName: 'اسم الشهر',
+    totalSpent: 'إجمالي المصروف',
+    orders: 'الطلبات',
+    conversationId: 'معرّف المحادثة',
+    conversationTitle: 'عنوان المحادثة',
+    messageCount: 'عدد الرسائل',
+    exportedAtUtc: 'وقت التصدير (UTC)',
+    digest: 'بصمة السلامة',
+    messages: 'الرسائل',
+    sender: 'المرسل',
+    body: 'النص',
+    type: 'النوع',
+    time: 'الوقت',
+    refId: 'المعرّف المرجعي',
+    docType: 'نوع المستند',
+    summary: 'الملخص',
+    details: 'التفاصيل',
+    cost: 'التكلفة',
+    quantity: 'الكمية',
+    unitPrice: 'سعر الوحدة',
+    totalPrice: 'الإجمالي',
+    description: 'الوصف',
+    subtotal: 'المجموع الفرعي',
+    tax: 'الضريبة',
+    netAmount: 'الصافي',
+    plan: 'الخطة',
+    stage: 'المرحلة',
+    priority: 'الأولوية',
+    dueDate: 'تاريخ الاستحقاق',
+    labName: 'المختبر',
+    orderId: 'معرّف الطلب',
+    orderNumber: 'رقم الطلب',
+    requestedBy: 'مقدّم الطلب',
+    deliveredAt: 'تاريخ التسليم',
+    receivedAt: 'تاريخ الاستلام',
+    total: 'الإجمالي',
+    counts: 'الأعداد',
+    balance: 'الرصيد',
+    paidTotal: 'إجمالي المدفوع',
+    outstanding: 'المتبقي',
+    patient: 'المريض',
+    patientAge: 'العمر',
+    patientGender: 'الجنس',
+    clinic: 'العيادة',
+    doctor: 'الطبيب',
+    branch: 'الفرع',
+    dateRange: 'الفترة',
+    from: 'من',
+    to: 'إلى'
+  };
+
   function make(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
-    if (text != null) n.textContent = text;
+    if (text !== undefined && text !== null) n.textContent = String(text);
     return n;
   }
-  function addVerdict(parent, cls, text) {
-    parent.appendChild(make('div', 'verdict ' + cls, text));
+
+  function finish() {
+    loading.classList.add('hidden');
+    errorPanel.classList.add('hidden');
+    content.classList.remove('hidden');
+    verdictEl.innerHTML = '';
+    sideEl.innerHTML = '';
+    mainEl.innerHTML = '';
+    layoutEl.classList.add('hidden');
+    pdfBox.classList.add('hidden');
+    pdfResult.innerHTML = '';
+    lastPath = '';
+    lastPayload = null;
+    pdfFile.value = '';
+    pdfFileName.textContent = '';
+    pdfBtn.disabled = true;
+    footnote.textContent = '';
   }
-  function addRow(parent, label, value, mono) {
-    var row = make('div', 'row');
-    row.appendChild(make('b', '', label));
-    row.appendChild(make('span', mono ? 'mono' : '', value));
-    parent.appendChild(row);
+
+  function showLayout() {
+    if (sideEl.children.length || mainEl.children.length) {
+      layoutEl.classList.remove('hidden');
+    }
   }
-  function section(title) {
-    var s = make('div', 'section');
-    s.appendChild(make('h2', '', title));
-    return s;
+
+  function showFatal(title, message) {
+    loading.classList.add('hidden');
+    content.classList.add('hidden');
+    errorPanel.classList.remove('hidden');
+    errorPanel.innerHTML = '';
+    errorPanel.appendChild(make('div', 'big', '⚠️'));
+    errorPanel.appendChild(make('h2', '', title));
+    errorPanel.appendChild(make('p', '', message));
+    var retry = make('button', 'btn', 'إعادة المحاولة');
+    retry.type = 'button';
+    retry.addEventListener('click', function () { location.reload(); });
+    errorPanel.appendChild(retry);
   }
-  function table(headers, rows) {
-    if (!rows || !rows.length) return make('div', 'muted', '—');
-    var t = make('table');
+
+  function addVerdict(level, title, body, badges) {
+    verdictEl.innerHTML = '';
+    var icon = level === 'ok' ? '✓' : level === 'warn' ? '!' : level === 'bad' ? '✕' : 'i';
+    var card = make('div', 'verdict-card ' + level);
+    card.appendChild(make('div', 'v-icon', icon));
+    var wrap = make('div', 'v-body-wrap');
+    wrap.appendChild(make('div', 'v-title', title));
+    if (body) wrap.appendChild(make('p', 'v-text', body));
+    if (badges && badges.length) {
+      var row = make('div', 'v-badges');
+      badges.forEach(function (b) {
+        if (b) row.appendChild(make('span', b.cls || 'badge', b.text));
+      });
+      if (row.children.length) wrap.appendChild(row);
+    }
+    card.appendChild(wrap);
+    verdictEl.appendChild(card);
+  }
+
+  function showOnlyVerdict(level, title, body, badges) {
+    finish();
+    addVerdict(level, title, body, badges);
+  }
+
+  function noticeBox(level, icon, title, body) {
+    var n = make('div', 'notice ' + level);
+    n.appendChild(make('span', 'n-ico', icon));
+    var w = make('div');
+    if (title) w.appendChild(make('strong', '', title));
+    if (body) w.appendChild(make('div', '', body));
+    n.appendChild(w);
+    return n;
+  }
+
+  function sectionHeader(title, icon) {
+    var h = make('h2', 'sec-title');
+    h.appendChild(make('span', 'ico', icon || '•'));
+    h.appendChild(make('span', '', title));
+    return h;
+  }
+
+  function kvRow(label, value, opts) {
+    opts = opts || {};
+    var row = make('div', 'kv');
+    row.appendChild(make('div', 'k', label));
+    var v = make('div', 'v' + (opts.mono ? ' mono' : ''), value === null || value === undefined || value === '' ? '—' : String(value));
+    if (opts.autoDir !== false) v.setAttribute('dir', 'auto');
+    row.appendChild(v);
+    return row;
+  }
+
+  function appendKv(parent, label, value, opts) {
+    parent.appendChild(kvRow(label, value, opts));
+  }
+
+  function makeTable(headers, rows) {
+    var wrap = make('div', 'table-wrap');
+    var tbl = make('table');
+    var thead = make('thead');
     var tr = make('tr');
     headers.forEach(function (h) { tr.appendChild(make('th', '', h)); });
-    t.appendChild(tr);
-    rows.forEach(function (r) {
+    thead.appendChild(tr);
+    tbl.appendChild(thead);
+    var tbody = make('tbody');
+    rows.forEach(function (cells) {
       var row = make('tr');
-      r.forEach(function (c) { row.appendChild(make('td', '', c == null ? '—' : String(c))); });
-      t.appendChild(row);
+      cells.forEach(function (c) {
+        row.appendChild(make('td', '', c === null || c === undefined || c === '' ? '—' : String(c)));
+      });
+      tbody.appendChild(row);
     });
-    return t;
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+    return wrap;
   }
-  function field(snapshot, ...keys) {
-    if (!snapshot) return null;
-    for (var i = 0; i < keys.length; i++) {
-      if (snapshot[keys[i]] !== undefined && snapshot[keys[i]] !== null && snapshot[keys[i]] !== '') {
-        return snapshot[keys[i]];
-      }
-    }
-    return null;
+
+  function tableOrEmpty(headers, rows, emptyText) {
+    if (!rows || !rows.length) return make('div', 'muted', emptyText || 'لا توجد بيانات.');
+    return makeTable(headers, rows);
   }
+
   function post(path, payload) {
     return fetch(rawApi + '/functions/v1/' + path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
-    }).then(function (r) { return r.json().then(function (j) { return { status: r.status, json: j }; }); });
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = {};
+        try { j = JSON.parse(t); } catch (e) { j = { ok: false, error: 'bad_response' }; }
+        return { status: r.status, json: j };
+      });
+    });
   }
 
-  function setupHeader() {
-    var title = document.getElementById('page-title');
-    var sub = document.getElementById('page-sub');
-    if (type === 'invoice') {
-      title.textContent = '🔐 التحقق من صحة فاتورة';
-      sub.textContent = 'Dentalis Invoice Verification';
-    } else if (type === 'consent') {
-      title.textContent = '🔐 التحقق من موافقة إلكترونية';
-      sub.textContent = 'Dentalis Consent Verification';
-    } else if (type === 'chat') {
-      title.textContent = '🔐 التحقق من محضر محادثة';
-      sub.textContent = 'Dentalis Chat Transcript Verification';
-    } else if (type === 'document') {
-      title.textContent = '🔐 التحقق من مستند';
-      sub.textContent = 'Dentalis Document Verification';
+  function fmtMoney(v) {
+    if (v === null || v === undefined || v === '' || isNaN(Number(v))) return '—';
+    try {
+      return Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    } catch (e) {
+      return Number(v).toFixed(2);
     }
   }
 
-  function genericLabel(k) {
-    return String(k).replace(/_/g, ' ');
+  function fmtDate(v, withTime) {
+    if (!v) return '—';
+    var s = String(v);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    var d = new Date(s);
+    if (isNaN(d.getTime())) return s;
+    try {
+      return withTime === false
+        ? d.toLocaleDateString('ar-EG-u-nu-latn', { year: 'numeric', month: 'short', day: 'numeric' })
+        : d.toLocaleString('ar-EG-u-nu-latn', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } catch (e) {
+      return withTime === false ? d.toLocaleDateString() : d.toLocaleString();
+    }
   }
 
-  function renderGenericValue(parent, key, value) {
+  function statusLabel(code, fallbackLabel) {
+    if (code === null || code === undefined || code === '') {
+      return fallbackLabel || '—';
+    }
+    return STATUS_AR[String(code)] || String(fallbackLabel || code);
+  }
+
+  function docTypeLabel(code) {
+    if (!code) return '—';
+    var ar = DOCTYPE_AR[String(code)];
+    return ar ? ar + ' (' + code + ')' : String(code);
+  }
+
+  function signerLabel(code) {
+    if (!code) return '—';
+    return SIGNER_AR[String(code)] || String(code);
+  }
+
+  function labelOf(key) {
+    if (Object.prototype.hasOwnProperty.call(LABELS, key)) return LABELS[key];
+    return String(key)
+      .replace(/_/g, ' ')
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2');
+  }
+
+  function isMonoValue(key, value) {
+    if (value === null || value === undefined) return false;
+    var s = String(value);
+    if (/^[0-9a-fA-F]{24,}$/.test(s)) return true;
+    if (/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(s)) return true;
+    return /(hash|digest|sha256|uuid|id)$/i.test(key) && s.length >= 24;
+  }
+
+  function displayText(key, value) {
+    if (value === null || value === undefined || value === '') return '—';
+    if (typeof value === 'boolean') return value ? 'نعم' : 'لا';
+    if (typeof value === 'number') {
+      if (/(cost|price|amount|total|discount|paid|remaining|due|balance|spent|billed|outstanding|difference|subtotal|tax|net)/i.test(key)) {
+        return fmtMoney(value);
+      }
+      return String(value);
+    }
+    var s = String(value);
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return fmtDate(s, true);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    if (/status/i.test(key) && /^[a-z_]+$/.test(s)) return statusLabel(s);
+    if (/signerType/i.test(key) && /^[a-z_]+$/.test(s)) return signerLabel(s);
+    return s;
+  }
+
+  function field(obj) {
+    if (!obj || typeof obj !== 'object') return null;
+    for (var i = 1; i < arguments.length; i++) {
+      var v = obj[arguments[i]];
+      if (v !== undefined && v !== null && v !== '') return v;
+    }
+    return null;
+  }
+
+  function revisionBadge(data) {
+    if (data.revision === null || data.revision === undefined) return null;
+    var text = 'الإصدار ' + data.revision + ' من ' + data.totalRevisions;
+    if (data.isLatest === false) return { text: text + ' — نسخة سابقة', cls: 'badge warn' };
+    if (data.isLatest === true && data.totalRevisions > 1) return { text: text + ' — الإصدار الأحدث', cls: 'badge ok' };
+    return { text: text, cls: 'badge' };
+  }
+
+  function appendRevisionNotices(data, parent) {
+    if (data.isLatest === false) {
+      parent.appendChild(noticeBox(
+        'warn', '⚠️', 'نسخة سابقة — صدر إصدار أحدث من هذا المستند',
+        'هذه النسخة أصلية ومطابقة للقطة وقت إصدارها (الإصدار ' + data.revision + ' من ' + data.totalRevisions + ')، لكن صدر إصدار أحدث منها يوم ' + fmtDate(data.supersededAt, true) + '. تحقق من النسخة الأحدث المطبوعة بآخر رمز QR.'
+      ));
+    } else if (data.isLatest === true && data.totalRevisions > 1) {
+      parent.appendChild(noticeBox(
+        'info', 'ℹ️', 'هذا هو الإصدار الأحدث (' + data.revision + ' من ' + data.totalRevisions + ')',
+        'توجد ' + (data.totalRevisions - 1) + ' إصدارات سابقة لنفس المستند؛ هذه النسخة هي الأحدث المسجلة.'
+      ));
+    }
+  }
+
+  /* ---------------- Generic snapshot renderer ---------------- */
+
+  function renderGenericValue(parent, key, value, depth) {
     if (value === null || value === undefined) return;
     if (typeof value !== 'object') {
       var s = String(value);
       if (s.trim() === '') return;
-      if (s.length > 300) {
-        var sub = section(genericLabel(key));
-        sub.appendChild(make('div', 'pre', s));
-        parent.appendChild(sub);
-      } else {
-        var rowBox = make('div');
-        addRow(rowBox, genericLabel(key), s);
-        parent.appendChild(rowBox.firstChild);
-      }
+      parent.appendChild(kvRow(labelOf(key), displayText(key, value), { mono: isMonoValue(key, value) }));
       return;
     }
+    var label = labelOf(key);
     if (Array.isArray(value)) {
-      if (value.length === 0) return;
-      var s = section(genericLabel(key) + ' (' + value.length + ')');
-      if (typeof value[0] === 'object' && value[0] !== null) {
-        var keys = [];
-        value.forEach(function (it) {
-          if (it && typeof it === 'object') {
-            Object.keys(it).forEach(function (k) {
-              if (keys.indexOf(k) < 0 && it[k] !== null && typeof it[k] !== 'object') keys.push(k);
-            });
-          }
-        });
-        s.appendChild(table(
-          keys.map(genericLabel),
-          value.map(function (it) {
-            return keys.map(function (k) { return it && it[k] != null ? String(it[k]) : '—'; });
-          })
-        ));
-      } else {
-        s.appendChild(make('div', 'pre', value.join(', ')));
+      if (!value.length) return;
+      if (value.every(function (x) { return x === null || typeof x !== 'object'; })) {
+        var joined = value.map(function (x) { return displayText(key, x); }).join('، ');
+        parent.appendChild(kvRow(label, joined));
+        return;
       }
-      parent.appendChild(s);
+      var block = make('div', 'sub-block');
+      block.appendChild(make('h3', 'sub-title', label + ' (' + value.length + ')'));
+      if (value.every(function (x) { return x && typeof x === 'object' && !Array.isArray(x); })) {
+        var cols = [];
+        value.forEach(function (item) {
+          Object.keys(item).forEach(function (k) {
+            if (cols.indexOf(k) < 0 && (item[k] === null || typeof item[k] !== 'object')) cols.push(k);
+          });
+        });
+        if (cols.length) {
+          block.appendChild(makeTable(
+            cols.map(labelOf),
+            value.map(function (it) {
+              return cols.map(function (k) { return displayText(k, it[k]); });
+            })
+          ));
+        }
+        value.forEach(function (item, idx) {
+          var nestedKeys = Object.keys(item).filter(function (k) {
+            return item[k] !== null && item[k] !== undefined && typeof item[k] === 'object';
+          });
+          if (!nestedKeys.length) return;
+          var detail = make('div', 'nested-item');
+          var itemHint = field(item, 'drugName', 'name', 'treatmentName', 'invoiceNumber', 'orderNumber', 'tooth', 'toothId', 'id');
+          detail.appendChild(make('div', 'nested-title', label + ' #' + (idx + 1) + (itemHint ? ' — ' + String(itemHint) : '')));
+          nestedKeys.forEach(function (k) { renderGenericValue(detail, k, item[k], depth + 1); });
+          block.appendChild(detail);
+        });
+      } else {
+        block.appendChild(make('pre', 'pre', JSON.stringify(value, null, 2)));
+      }
+      parent.appendChild(block);
       return;
     }
-    var sub = section(genericLabel(key));
-    Object.keys(value).forEach(function (k) {
-      renderGenericValue(sub, k, value[k]);
-    });
+    var keys = Object.keys(value);
+    if (!keys.length) return;
+    var sub = make('div', depth === 0 ? 'sub-block' : 'nested-item');
+    if (label) sub.appendChild(make('h3', 'sub-title', label));
+    keys.forEach(function (k) { renderGenericValue(sub, k, value[k], depth + 1); });
     parent.appendChild(sub);
   }
 
   function renderGenericSnapshot(snap, parent) {
     if (!snap || typeof snap !== 'object') return;
-    var s = section('تفاصيل المستند الكاملة');
+    var sec = make('section', 'panel');
+    sec.appendChild(sectionHeader('تفاصيل المستند الكاملة', '📄'));
     if (typeof snap.title === 'string' && snap.title.trim()) {
-      addRow(s, 'العنوان', snap.title);
+      sec.appendChild(make('div', 'doc-title', snap.title));
     }
-    Object.keys(snap).forEach(function (k) {
-      if (k === 'title') return;
-      renderGenericValue(s, k, snap[k]);
+    var priority = [
+      'patientName', 'patientId', 'patientPhone', 'clinicName', 'doctorName',
+      'prescriptionNumber', 'issuedAt', 'generatedAt', 'invoiceNumber', 'invoiceDate',
+      'totalAmount', 'totalBilled', 'totalPaid', 'totalOutstanding'
+    ];
+    var keys = Object.keys(snap).filter(function (k) { return k !== 'title'; });
+    keys.sort(function (a, b) {
+      var ia = priority.indexOf(a);
+      var ib = priority.indexOf(b);
+      if (ia < 0 && ib < 0) return 0;
+      if (ia < 0) return 1;
+      if (ib < 0) return -1;
+      return ia - ib;
     });
-    parent.appendChild(s);
+    keys.forEach(function (k) { renderGenericValue(sec, k, snap[k], 0); });
+    parent.appendChild(sec);
   }
 
+  /* ---------------- Custom snapshot renderers ---------------- */
+
   function renderInvoiceSnapshot(snap, parent) {
-    if (!snap) return;
-    var s = section('تفاصيل الفاتورة كما أُصدرت / سُجلت');
-    if (field(snap, 'invoiceNumber')) addRow(s, 'رقم الفاتورة', field(snap, 'invoiceNumber'));
-    if (field(snap, 'invoiceDate')) addRow(s, 'التاريخ', field(snap, 'invoiceDate'));
-    if (field(snap, 'clinicName')) addRow(s, 'العيادة', field(snap, 'clinicName'));
-    if (field(snap, 'patientName')) addRow(s, 'المريض', field(snap, 'patientName'));
+    if (!snap || typeof snap !== 'object') return;
+    var s = make('section', 'panel');
+    s.appendChild(sectionHeader('تفاصيل الفاتورة كما أُصدرت', '🧾'));
+    var detail = make('div', 'detail-rows');
+    if (field(snap, 'invoiceNumber')) appendKv(detail, 'رقم الفاتورة', field(snap, 'invoiceNumber'));
+    if (field(snap, 'invoiceDate')) appendKv(detail, 'تاريخ الفاتورة', displayText('invoiceDate', field(snap, 'invoiceDate')));
+    if (field(snap, 'clinicName')) appendKv(detail, 'العيادة', field(snap, 'clinicName'));
+    if (field(snap, 'patientName')) appendKv(detail, 'المريض', field(snap, 'patientName'));
     if (field(snap, 'statusAtIssue', 'statusLabel', 'statusCode')) {
-      addRow(s, 'الحالة عند الإصدار', field(snap, 'statusLabel', 'statusAtIssue', 'statusCode'));
+      var st = field(snap, 'statusAtIssue', 'statusCode');
+      var stText = field(snap, 'statusLabel');
+      appendKv(detail, 'الحالة عند الإصدار', statusLabel(st, stText));
     }
-    if (field(snap, 'totalAmount') != null) addRow(s, 'الإجمالي', Number(field(snap, 'totalAmount')).toFixed(2));
-    if (field(snap, 'discount') != null) addRow(s, 'الخصم', Number(field(snap, 'discount')).toFixed(2));
-    if (field(snap, 'fixedDiscount') != null) addRow(s, 'خصم ثابت', Number(field(snap, 'fixedDiscount')).toFixed(2));
-    if (field(snap, 'discountPercent') != null) addRow(s, 'نسبة الخصم', String(field(snap, 'discountPercent')));
-    if (field(snap, 'paidAtIssue') != null) addRow(s, 'المدفوع عند الإصدار', Number(field(snap, 'paidAtIssue')).toFixed(2));
-    if (field(snap, 'remainingAtIssue') != null) addRow(s, 'المتبقي عند الإصدار', Number(field(snap, 'remainingAtIssue')).toFixed(2));
-    if (field(snap, 'currency')) addRow(s, 'العملة', field(snap, 'currency'));
-    if (field(snap, 'notes')) addRow(s, 'ملاحظات', field(snap, 'notes'));
-    if (field(snap, 'exportLanguage')) addRow(s, 'لغة التصدير', field(snap, 'exportLanguage'));
-    var items = field(snap, 'items') || field(snap, 'details') || [];
-    s.appendChild(make('h3', '', 'البنود (' + items.length + ')'));
-    s.appendChild(table(
-      ['السن', 'العلاج', 'الوصف', 'التكلفة', 'الخصم', 'الحالة/التشخيص'],
+    if (field(snap, 'currency')) appendKv(detail, 'العملة', field(snap, 'currency'));
+    if (field(snap, 'totalAmount') !== null) appendKv(detail, 'الإجمالي', fmtMoney(field(snap, 'totalAmount')));
+    if (field(snap, 'discount') !== null) appendKv(detail, 'الخصم', fmtMoney(field(snap, 'discount')));
+    if (field(snap, 'fixedDiscount') !== null && Number(field(snap, 'fixedDiscount')) !== 0) {
+      appendKv(detail, 'الخصم الثابت', fmtMoney(field(snap, 'fixedDiscount')));
+    }
+    if (field(snap, 'discountPercent') !== null && Number(field(snap, 'discountPercent')) !== 0) {
+      appendKv(detail, 'نسبة الخصم', String(field(snap, 'discountPercent')) + '%');
+    }
+    if (field(snap, 'paidAtIssue') !== null) appendKv(detail, 'المدفوع عند الإصدار', fmtMoney(field(snap, 'paidAtIssue')));
+    if (field(snap, 'remainingAtIssue') !== null) appendKv(detail, 'المتبقي عند الإصدار', fmtMoney(field(snap, 'remainingAtIssue')));
+    if (field(snap, 'exportLanguage')) appendKv(detail, 'لغة التصدير', field(snap, 'exportLanguage'));
+    if (field(snap, 'notes')) appendKv(detail, 'ملاحظات', field(snap, 'notes'));
+    s.appendChild(detail);
+
+    var items = Array.isArray(snap.items) ? snap.items : [];
+    s.appendChild(make('h3', 'sub-title', 'البنود (' + items.length + ')'));
+    s.appendChild(tableOrEmpty(
+      ['السن', 'العلاج', 'الاختيار الفرعي', 'التكلفة', 'التشخيص'],
       items.map(function (it) {
+        var t = it || {};
+        var hasGeneric = !t.tooth_name && !t.treatment_type_name && (t.description || t.total_price !== undefined || t.cost !== undefined);
+        if (hasGeneric) {
+          return [
+            field(t, 'tooth_name', 'tooth_number', 'tooth_id', 'oral_zone') || '—',
+            field(t, 'treatment_type_name', 'description', 'treatment_id') || '—',
+            field(t, 'sub_option_name') || '—',
+            field(t, 'cost', 'cost_at_time_of_invoice', 'total_price', 'unit_price') !== null
+              ? fmtMoney(field(t, 'cost', 'cost_at_time_of_invoice', 'total_price', 'unit_price')) : '—',
+            field(t, 'diagnosis', 'treatment_status') !== null ? displayText('diagnosis', field(t, 'diagnosis', 'treatment_status')) : '—'
+          ];
+        }
         return [
-          field(it, 'tooth_name', 'tooth_number', 'tooth_id', 'oral_zone') || '—',
-          field(it, 'treatment_type_name', 'description', 'treatment_id') || '—',
-          field(it, 'sub_option_name', 'description') || '—',
-          field(it, 'cost', 'cost_at_time_of_invoice', 'total_price') != null
-            ? Number(field(it, 'cost', 'cost_at_time_of_invoice', 'total_price')).toFixed(2) : '—',
-          field(it, 'discount') != null ? Number(field(it, 'discount')).toFixed(2) : '—',
-          field(it, 'diagnosis', 'treatment_status') != null ? String(field(it, 'diagnosis', 'treatment_status')) : '—'
+          field(t, 'tooth_name', 'tooth_number', 'tooth_id', 'oral_zone') || '—',
+          field(t, 'treatment_type_name', 'treatment_id') || '—',
+          field(t, 'sub_option_name') || '—',
+          field(t, 'cost', 'cost_at_time_of_invoice', 'total_price') !== null
+            ? fmtMoney(field(t, 'cost', 'cost_at_time_of_invoice', 'total_price')) : '—',
+          field(t, 'diagnosis') !== null ? String(field(t, 'diagnosis')) : '—'
         ];
-      })
+      }),
+      'لا توجد بنود مسجلة في اللقطة.'
     ));
-    var payments = field(snap, 'payments') || [];
-    s.appendChild(make('h3', '', 'الدفعات (' + payments.length + ')'));
-    s.appendChild(table(
+
+    var payments = Array.isArray(snap.payments) ? snap.payments : [];
+    s.appendChild(make('h3', 'sub-title', 'الدفعات (' + payments.length + ')'));
+    s.appendChild(tableOrEmpty(
       ['التاريخ', 'طريقة الدفع', 'المبلغ', 'ملاحظات'],
       payments.map(function (p) {
+        p = p || {};
+        var amount = field(p, 'amountBase', 'amount_base_currency');
+        var date = field(p, 'date', 'payment_date');
         return [
-          field(p, 'date', 'payment_date') || '—',
+          date ? fmtDate(date, true) : '—',
           field(p, 'method', 'payment_method') || '—',
-          field(p, 'amountBase', 'amount_base_currency') != null
-            ? Number(field(p, 'amountBase', 'amount_base_currency')).toFixed(2) : '—',
+          amount !== null ? fmtMoney(amount) : '—',
           field(p, 'notes') || '—'
         ];
-      })
+      }),
+      'لا توجد دفعات مسجلة عند الإصدار.'
     ));
     parent.appendChild(s);
   }
 
   function renderConsentSnapshot(snap, parent) {
-    if (!snap) return;
-    var s = section('تفاصيل الموافقة');
-    if (field(snap, 'patientName')) addRow(s, 'المريض', field(snap, 'patientName'));
-    if (field(snap, 'status')) addRow(s, 'الحالة', field(snap, 'status'));
-    if (field(snap, 'templateVersion') != null) addRow(s, 'إصدار القالب', String(field(snap, 'templateVersion')));
-    if (field(snap, 'signedContentLanguage')) addRow(s, 'لغة التوقيع', field(snap, 'signedContentLanguage'));
-    if (field(snap, 'signedAt')) addRow(s, 'تاريخ التوقيع', field(snap, 'signedAt'));
-    if (field(snap, 'contentHash')) addRow(s, 'بصمة المحتوى', field(snap, 'contentHash'), true);
-    if (field(snap, 'content')) {
-      s.appendChild(make('h3', '', 'نص الموافقة'));
-      s.appendChild(make('div', 'pre', field(snap, 'content')));
+    if (!snap || typeof snap !== 'object') return;
+    var s = make('section', 'panel');
+    s.appendChild(sectionHeader('تفاصيل الموافقة كما أُصدرت', '📋'));
+    var detail = make('div', 'detail-rows');
+    if (field(snap, 'patientName')) appendKv(detail, 'المريض', field(snap, 'patientName'));
+    if (field(snap, 'clinicName')) appendKv(detail, 'العيادة', field(snap, 'clinicName'));
+    if (field(snap, 'status') !== null) appendKv(detail, 'الحالة عند الإصدار', statusLabel(field(snap, 'status')));
+    if (field(snap, 'templateVersion') !== null) appendKv(detail, 'إصدار القالب', String(field(snap, 'templateVersion')));
+    if (field(snap, 'signedContentLanguage')) appendKv(detail, 'لغة التوقيع', field(snap, 'signedContentLanguage'));
+    if (field(snap, 'signedAt')) appendKv(detail, 'تاريخ التوقيع', fmtDate(field(snap, 'signedAt'), true));
+    if (field(snap, 'contentHash')) appendKv(detail, 'بصمة المحتوى', field(snap, 'contentHash'), { mono: true });
+    s.appendChild(detail);
+
+    var content = field(snap, 'content');
+    if (content) {
+      s.appendChild(make('h3', 'sub-title', 'نص الموافقة'));
+      s.appendChild(make('div', 'pre', content));
     }
-    var sigs = field(snap, 'signatures') || [];
-    s.appendChild(make('h3', '', 'التواقيع (' + sigs.length + ')'));
-    s.appendChild(table(
+    var translations = field(snap, 'contentSnapshots');
+    if (translations && typeof translations === 'object') {
+      var keys = Object.keys(translations);
+      if (keys.length) {
+        var det = make('details', 'details-block');
+        det.appendChild(make('summary', '', 'ترجمات المحتوى (' + keys.length + ')'));
+        keys.forEach(function (k) {
+          det.appendChild(make('h3', 'sub-title', k));
+          det.appendChild(make('div', 'pre', translations[k]));
+        });
+        s.appendChild(det);
+      }
+    }
+    var sigs = Array.isArray(snap.signatures) ? snap.signatures : [];
+    s.appendChild(make('h3', 'sub-title', 'التواقيع (' + sigs.length + ')'));
+    s.appendChild(tableOrEmpty(
       ['الدور', 'الاسم', 'التاريخ', 'الطريقة', 'بصمة المستند'],
       sigs.map(function (sg) {
+        sg = sg || {};
         return [
-          field(sg, 'signerType', 'signer_type') || '—',
+          signerLabel(field(sg, 'signerType', 'signer_type')),
           field(sg, 'signerName', 'signer_name') || '—',
-          field(sg, 'signedAt', 'signed_at') || '—',
+          field(sg, 'signedAt', 'signed_at') ? fmtDate(field(sg, 'signedAt', 'signed_at'), true) : '—',
           field(sg, 'signingMethod', 'signing_method') || '—',
           field(sg, 'documentHash', 'document_hash') || '—'
         ];
-      })
+      }),
+      'لا توجد تواقيع مسجلة في اللقطة.'
     ));
     parent.appendChild(s);
   }
 
   function renderChatSnapshot(snap, parent) {
-    if (!snap) return;
-    var s = section('تفاصيل محضر المحادثة');
-    if (field(snap, 'conversationTitle')) addRow(s, 'المحادثة', field(snap, 'conversationTitle'));
-    if (field(snap, 'conversationId')) addRow(s, 'معرف المحادثة', field(snap, 'conversationId'), true);
-    if (field(snap, 'messageCount') != null) addRow(s, 'عدد الرسائل', String(field(snap, 'messageCount')));
-    if (field(snap, 'exportedAtUtc')) addRow(s, 'وقت التصدير', field(snap, 'exportedAtUtc'));
-    if (field(snap, 'digest')) addRow(s, 'البصمة', field(snap, 'digest'), true);
-    var msgs = field(snap, 'messages') || [];
-    s.appendChild(make('h3', '', 'الرسائل (' + msgs.length + ')'));
-    var box = make('div', 'messages');
-    msgs.forEach(function (m) {
-      var div = make('div', 'msg');
-      div.appendChild(make('div', 'meta', (field(m, 'time') || '') + ' — ' + (field(m, 'sender') || '')));
-      div.appendChild(make('div', '', field(m, 'body', 'message') || ''));
-      box.appendChild(div);
-    });
-    s.appendChild(box);
+    if (!snap || typeof snap !== 'object') return;
+    var s = make('section', 'panel');
+    s.appendChild(sectionHeader('تفاصيل محضر المحادثة', '💬'));
+    var detail = make('div', 'detail-rows');
+    if (field(snap, 'conversationTitle')) appendKv(detail, 'المحادثة', field(snap, 'conversationTitle'));
+    if (field(snap, 'conversationId')) appendKv(detail, 'معرّف المحادثة', field(snap, 'conversationId'), { mono: true });
+    if (field(snap, 'messageCount') !== null) appendKv(detail, 'عدد الرسائل', String(field(snap, 'messageCount')));
+    if (field(snap, 'exportedAtUtc')) appendKv(detail, 'وقت التصدير', fmtDate(field(snap, 'exportedAtUtc'), true));
+    if (field(snap, 'digest')) appendKv(detail, 'بصمة السلامة (SHA-256)', field(snap, 'digest'), { mono: true });
+    s.appendChild(detail);
+
+    var msgs = Array.isArray(snap.messages) ? snap.messages : [];
+    s.appendChild(make('h3', 'sub-title', 'الرسائل (' + msgs.length + ')'));
+    if (!msgs.length) {
+      s.appendChild(make('div', 'muted', 'لا توجد رسائل في اللقطة.'));
+    } else {
+      var box = make('div', 'msg-list');
+      msgs.forEach(function (m) {
+        m = m || {};
+        var item = make('div', 'msg-item');
+        var who = field(m, 'sender') || '—';
+        var when = field(m, 'time') ? fmtDate(field(m, 'time'), true) : '';
+        item.appendChild(make('div', 'msg-meta', when ? when + ' — ' + who : who));
+        item.appendChild(make('div', 'msg-body', field(m, 'body', 'message') || ''));
+        box.appendChild(item);
+      });
+      s.appendChild(box);
+    }
     parent.appendChild(s);
   }
 
@@ -325,17 +1199,30 @@
     else if (type === 'chat') renderChatSnapshot(snap, parent);
     else if (type === 'document') renderGenericSnapshot(snap, parent);
     if (j.snapshotSource === 'live') {
-      parent.appendChild(make('div', 'muted', '⚠️ هذا الرمز قديم (لا يحتوي معرّف إصدار)؛ التفاصيل أعلاه من السجل الحالي. أعد تصدير المستند للحصول على لقطة إصدار ثابتة وقابلية التحقق من ملف PDF.'));
+      parent.appendChild(noticeBox(
+        'warn', '⚠️', 'هذا الرمز قديم (لا يحتوي معرّف إصدار)',
+        'التفاصيل المعروضة أعلاه من السجل الحالي وليست لقطة ثابتة وقت الإصدار، ولا يمكن ربطها بملف PDF. أعد تصدير المستند من التطبيق للحصول على نسخة كاملة التحقق.'
+      ));
     }
   }
+
+  /* ---------------- PDF check ---------------- */
 
   function showPdfBox(path, payload) {
     lastPath = path;
     lastPayload = payload;
     pdfBox.classList.remove('hidden');
-    pdfResult.textContent = '';
-    document.getElementById('pdf-file').value = '';
+    pdfResult.innerHTML = '';
+    pdfFile.value = '';
+    pdfFileName.textContent = '';
+    pdfBtn.disabled = true;
   }
+
+  pdfFile.addEventListener('change', function () {
+    var f = pdfFile.files && pdfFile.files[0];
+    pdfFileName.textContent = f ? f.name : '';
+    pdfBtn.disabled = !f;
+  });
 
   async function hashFile(file) {
     var buf = await file.arrayBuffer();
@@ -345,32 +1232,115 @@
     }).join('');
   }
 
-  document.getElementById('pdf-btn').addEventListener('click', async function () {
-    var file = document.getElementById('pdf-file').files[0];
-    pdfResult.textContent = '';
-    if (!file) { addVerdict(pdfResult, 'warn', 'اختر ملف PDF أولاً.'); return; }
-    if (!lastPayload) return;
-    var btn = this;
-    btn.disabled = true;
+  function pdfVerdict(level, text) {
+    pdfResult.innerHTML = '';
+    pdfResult.appendChild(make('div', 'verdict-mini ' + level, text));
+  }
+
+  pdfBtn.addEventListener('click', async function () {
+    var file = pdfFile.files && pdfFile.files[0];
+    pdfResult.innerHTML = '';
+    if (!file) { pdfVerdict('warn', 'اختر ملف PDF أولاً.'); return; }
+    if (!lastPayload || !lastPath) return;
+    var original = pdfBtn.textContent;
+    pdfBtn.disabled = true;
+    pdfBtn.textContent = 'جاري حساب البصمة…';
     try {
+      if (!window.crypto || !crypto.subtle) {
+        pdfVerdict('warn', 'المتصفح لا يدعم حساب SHA-256 محلياً — افتح الصفحة عبر HTTPS في متصفح حديث.');
+        return;
+      }
       var hash = await hashFile(file);
       var payload = Object.assign({}, lastPayload, { pdfSha256: hash });
+      pdfBtn.textContent = 'جاري التحقق…';
       var res = await post(lastPath, payload);
       var j = res.json;
-      if (!j.ok) { addVerdict(pdfResult, 'bad', 'تعذّر التحقق من الملف.'); return; }
+      if (!j.ok) { pdfVerdict('bad', 'تعذّر التحقق من الملف — أعد المحاولة.'); return; }
       if (j.pdfCheck === true) {
-        addVerdict(pdfResult, 'ok', '✓ ملف PDF مطابق تماماً للنسخة الأصلية المسجلة (SHA-256 متطابق) — لم يُعدَّل أي حرف.');
+        pdfVerdict('ok', '✓ ملف PDF مطابق تماماً للنسخة الأصلية المسجلة (SHA-256 متطابق) — لم يُعدَّل أي بايت.');
       } else if (j.pdfCheck === false) {
-        addVerdict(pdfResult, 'bad', '✗ ملف PDF معدّل — البصمة تختلف عن النسخة الأصلية المسجلة. الرمز أصيل لكن الملف ليس الأصلي!');
+        pdfVerdict('bad', '✗ ملف PDF معدّل — البصمة تختلف عن النسخة الأصلية المسجلة. الرمز أصيل لكن هذا الملف ليس الملف الأصلي!');
       } else {
-        addVerdict(pdfResult, 'warn', 'هذا الرمز لا يحتوي معرّف إصدار مسجّل — لا يمكن مطابقة الملف. أعد تصدير المستند من نسخة محدثة.');
+        pdfVerdict('warn', 'لا يمكن مطابقة هذا الملف — الرمز لا يحتوي بصمة PDF مسجلة.');
       }
     } catch (e) {
-      addVerdict(pdfResult, 'bad', 'تعذّر قراءة الملف.');
+      pdfVerdict('bad', 'تعذّر قراءة الملف أو الاتصال بالخدمة — أعد المحاولة.');
     } finally {
-      btn.disabled = false;
+      pdfBtn.textContent = original;
+      pdfBtn.disabled = !(pdfFile.files && pdfFile.files[0]);
     }
   });
+
+  /* ---------------- Verifiers ---------------- */
+
+  function statusCell(statusAtIssue, currentStatus) {
+    var old = statusLabel(statusAtIssue);
+    var now = statusLabel(currentStatus);
+    return [old, now];
+  }
+
+  function numDiff(a, b) {
+    if (a === null || a === undefined || b === null || b === undefined) return false;
+    return Math.abs(Number(a) - Number(b)) > 0.005;
+  }
+
+  function renderInvoiceChanges(changes, parent) {
+    if (!changes) return;
+    var rows = [];
+    function push(label, oldVal, newVal) {
+      rows.push([label, oldVal === null || oldVal === undefined || oldVal === '' ? '—' : String(oldVal), newVal === null || newVal === undefined || newVal === '' ? '—' : String(newVal)]);
+    }
+    if (changes.statusChanged) {
+      var st = statusCell(changes.statusAtIssue, changes.currentStatus);
+      push('الحالة', st[0], st[1]);
+    }
+    if (changes.totalChanged) push('الإجمالي', fmtMoney(changes.totalAtIssue), fmtMoney(changes.currentTotal));
+    if (numDiff(changes.discountAtIssue, changes.currentDiscount)) push('الخصم', fmtMoney(changes.discountAtIssue), fmtMoney(changes.currentDiscount));
+    if (numDiff(changes.fixedDiscountAtIssue, changes.currentFixedDiscount)) push('الخصم الثابت', fmtMoney(changes.fixedDiscountAtIssue), fmtMoney(changes.currentFixedDiscount));
+    if (numDiff(changes.discountPercentAtIssue, changes.currentDiscountPercent)) push('نسبة الخصم', String(changes.discountPercentAtIssue) + '%', String(changes.currentDiscountPercent) + '%');
+    if (changes.paidChanged) push('المدفوع', fmtMoney(changes.paidAtIssue), fmtMoney(changes.currentPaid));
+    if (changes.remainingChanged) push('المتبقي', fmtMoney(changes.remainingAtIssue), fmtMoney(changes.currentRemaining));
+    if (changes.itemsChanged) push('عدد البنود', changes.itemsAtIssue, changes.currentItems);
+    if (changes.paymentsAtIssue !== null && changes.paymentsAtIssue !== undefined && changes.paymentsAtIssue !== changes.currentPayments) {
+      push('عدد الدفعات', changes.paymentsAtIssue, changes.currentPayments);
+    }
+    if (changes.notesChanged) push('ملاحظات', changes.notesAtIssue, changes.currentNotes);
+    var extras = [];
+    if (changes.paymentsAfterIssue > 0) {
+      extras.push('تمت إضافة ' + changes.paymentsAfterIssue + ' دفعة جديدة إلى الفاتورة بعد تاريخ الإصدار.');
+    }
+    if (!rows.length && !extras.length) return;
+    var panel = make('section', 'panel');
+    panel.appendChild(sectionHeader('ما تغيّر منذ الإصدار — مقارنة بالسجل الحالي', '🔄'));
+    if (rows.length) {
+      panel.appendChild(makeTable(['البيان', 'عند الإصدار', 'الوضع الحالي'], rows));
+    }
+    extras.forEach(function (t) { panel.appendChild(noticeBox('info', 'ℹ️', '', t)); });
+    parent.appendChild(panel);
+  }
+
+  function buildInvoiceSummary(j, snap) {
+    var panel = make('section', 'panel');
+    panel.appendChild(sectionHeader('ملخص الفاتورة', '🧾'));
+    var inv = j.invoice || {};
+    if (inv.clinicName) appendKv(panel, 'العيادة', inv.clinicName);
+    appendKv(panel, 'رقم الفاتورة', inv.number || '—');
+    appendKv(panel, 'التاريخ', inv.date || '—');
+    appendKv(panel, 'المريض', field(snap, 'patientName') || inv.patientInitials || '—');
+    appendKv(panel, 'الحالة الحالية', statusLabel(inv.statusCode));
+    if (field(snap, 'statusAtIssue', 'statusCode') !== null) {
+      appendKv(panel, 'الحالة عند الإصدار', statusLabel(field(snap, 'statusAtIssue', 'statusCode'), field(snap, 'statusLabel')));
+    }
+    appendKv(panel, 'الإجمالي', fmtMoney(inv.total));
+    appendKv(panel, 'الخصم', fmtMoney(inv.discount));
+    if (j.revision !== null && j.revision !== undefined) {
+      appendKv(panel, 'الإصدار', j.revision + ' من ' + j.totalRevisions);
+    }
+    if (j.verification && j.verification.stampPrefix) {
+      appendKv(panel, 'بصمة الرمز', j.verification.stampPrefix + '… ' + (j.authenticAtIssue === false ? '(غير مطابقة)' : '(مطابقة)'), { mono: true });
+    }
+    return panel;
+  }
 
   function verifyInvoice() {
     var id = params.get('id') || '';
@@ -380,34 +1350,87 @@
     var payload = { action: 'verify', invoiceId: id, stamp: stamp, version: version, e: exportId };
     post('invoice-verify', payload).then(function (res) {
       var j = res.json;
-      finish();
       if (!j.ok) {
-        if (j.error === 'rate_limited') addVerdict(el, 'warn', '⚠️ عدد كبير من المحاولات — أعد المحاولة بعد قليل.');
-        else if (j.error === 'unknown_invoice') addVerdict(el, 'bad', '✗ لا توجد فاتورة بهذا المعرّف في سجل العيادة.');
-        else addVerdict(el, 'bad', '✗ رمز التحقق غير صالح — تأكد من مسح رمز QR المطبوع كاملًا.');
+        if (j.error === 'rate_limited') showOnlyVerdict('warn', '⚠️ عدد كبير من المحاولات', 'أعد المحاولة بعد قليل.');
+        else if (j.error === 'unknown_invoice') showOnlyVerdict('bad', '✗ لا توجد فاتورة بهذا المعرّف', 'لم يُعثر على فاتورة مطابقة في سجل العيادة.');
+        else showOnlyVerdict('bad', '✗ رمز التحقق غير صالح', 'تأكد من مسح رمز QR المطبوع على الفاتورة كاملاً.');
         return;
       }
-      var statusAr = { pending: 'قيد الانتظار', partially_paid: 'مسددة جزئياً', paid: 'مسددة', cancelled: 'ملغاة', refunded: 'مستردة' }[j.invoice.statusCode] || String(j.invoice.statusCode || '—');
-      var inactive = j.deleted === true || ['cancelled', 'refunded'].indexOf(j.invoice.statusCode) >= 0;
-      if (!j.authentic) addVerdict(el, 'bad', '✗ البصمة غير مطابقة — قد تكون النسخة معدّلة أو لا تطابق سجل العيادة الحالي.');
-      else if (j.deleted) addVerdict(el, 'warn', '⚠️ البصمة مطابقة لكن الفاتورة محذوفة من سجل العيادة.');
-      else if (inactive) addVerdict(el, 'warn', '⚠️ البصمة مطابقة لكن حالة الفاتورة الحالية: ' + statusAr + '.');
-      else addVerdict(el, 'ok', '✓ فاتورة أصلية — البصمة مطابقة لسجل العيادة.');
-      var summary = section('ملخص سريع');
-      if (j.invoice.clinicName) addRow(summary, 'العيادة', j.invoice.clinicName);
-      addRow(summary, 'رقم الفاتورة', j.invoice.number || '—');
-      addRow(summary, 'التاريخ', j.invoice.date || '—');
-      addRow(summary, 'الإجمالي', Number(j.invoice.total || 0).toFixed(2));
-      addRow(summary, 'الخصم', Number(j.invoice.discount || 0).toFixed(2));
-      addRow(summary, 'الحالة الحالية', statusAr);
-      addRow(summary, 'المريض', j.invoice.patientInitials || '—');
-      if (j.invoice.itemsCount !== null && j.invoice.itemsCount !== undefined) addRow(summary, 'عدد البنود', String(j.invoice.itemsCount));
-      addRow(summary, 'بصمة الرمز', (j.verification.stampPrefix || '') + '… ' + (j.authentic ? '(مطابقة)' : '(غير مطابقة)'), true);
-      el.appendChild(summary);
-      renderSnapshot(j, el);
-      showPdfBox('invoice-verify', payload);
-      document.getElementById('footnote').textContent = 'قارن كل التفاصيل أعلاه مع الورقة المطبوعة، وارفع ملف PDF للتحقق الآلي من عدم تعديله.';
-    }).catch(function () { finish(); addVerdict(el, 'bad', '✗ تعذر الاتصال — تحقق من الإنترنت وأعد المحاولة.'); });
+      finish();
+      var inv = j.invoice || {};
+      var snap = j.snapshot && typeof j.snapshot === 'object' ? j.snapshot : {};
+      var exported = j.snapshotSource === 'export';
+      var issuedOk = exported ? j.authenticAtIssue === true : j.authentic === true;
+      var liveMatches = j.authentic === true;
+      var statusAr = statusLabel(inv.statusCode);
+      var inactive = j.deleted === true || ['cancelled', 'refunded'].indexOf(inv.statusCode) >= 0;
+      var badges = [];
+      var rb = revisionBadge(j);
+      if (rb) badges.push(rb);
+      if (exported) badges.push({ text: 'لقطة إصدار ثابتة', cls: 'badge info' });
+      if (j.authentic !== true && exported && issuedOk) badges.push({ text: 'السجل الحالي تغيّر', cls: 'badge warn' });
+
+      if (!issuedOk) {
+        addVerdict('bad', '✗ البصمة غير مطابقة — المستند غير موثّق',
+          exported
+            ? 'بصمة الرمز لا تطابق البصمة المسجلة لهذا الإصدار. قد يكون الرمز أو المستند معدّلاً.'
+            : 'بصمة الرمز لا تطابق سجل العيادة الحالي؛ قد تكون النسخة معدّلة أو لا تنتمي لهذه العيادة.', badges);
+      } else if (j.deleted) {
+        addVerdict('bad', '✗ الفاتورة محذوفة من سجل العيادة',
+          'البصمة تخص فاتورة صادرة فعلاً، لكن سجل الفاتورة محذوف حالياً ولم يعد صالحاً كدليل.', badges);
+      } else if (inactive) {
+        addVerdict('warn', '⚠️ فاتورة أصلية — لكن حالتها الحالية: ' + statusAr,
+          'البصمة تطابق ما صدر، لكن حالة الفاتورة في السجل الحالي ملغاة أو مستردة. راجع العيادة.', badges);
+      } else if (j.isLatest === false) {
+        var prevBody = 'هذه النسخة أصلية ومطابقة للقطة وقت إصدارها (الإصدار ' + j.revision + ' من ' + j.totalRevisions + ')، لكن صدر إصدار أحدث من الفاتورة' +
+          (j.recordState === 'changed' || !liveMatches ? '، كما أن السجل الحالي اختلف عما طُبع.' : '.') +
+          ' راجع جدول التغييرات أدناه.';
+        addVerdict('warn', '⚠️ فاتورة أصلية — لكنها نسخة سابقة', prevBody, badges);
+      } else if (j.recordState === 'changed' || (exported && !liveMatches)) {
+        addVerdict('warn', '⚠️ فاتورة أصلية وقت الإصدار — تغيّر السجل بعد الطبع',
+          'البصمة تطابق النسخة المسجلة عند الإصدار، لكن بيانات الفاتورة الحالية في العيادة تختلف عما طُبع (مثل إضافة دفعات أو تعديل البنود). النسخة ليست مزوّرة، لكنها لم تعد تعكس الوضع الحالي.', badges);
+      } else if (exported) {
+        addVerdict('ok', '✓ فاتورة أصلية وحديثة',
+          'البصمة مطابقة للسجل الحالي، والفاتورة لم تتغير منذ إصدارها، واللقطة الكاملة محفوظة لدى Dentalis.', badges);
+      } else {
+        addVerdict('ok', '✓ فاتورة أصلية',
+          'البصمة مطابقة لسجل العيادة الحالي. هذا الرمز قديم بلا لقطة إصدار ثابتة؛ أعد تصدير الفاتورة للحصول على تحقق كامل وفحص ملف PDF.', badges);
+      }
+
+      if (j.revision !== null && j.revision !== undefined) {
+        sideEl.appendChild(buildInvoiceSummary(j, snap));
+      } else {
+        var side = make('section', 'panel');
+        side.appendChild(sectionHeader('ملخص الفاتورة', '🧾'));
+        if (inv.clinicName) appendKv(side, 'العيادة', inv.clinicName);
+        appendKv(side, 'رقم الفاتورة', inv.number || '—');
+        appendKv(side, 'التاريخ', inv.date || '—');
+        appendKv(side, 'المريض', inv.patientInitials || '—');
+        appendKv(side, 'الحالة الحالية', statusAr);
+        appendKv(side, 'الإجمالي', fmtMoney(inv.total));
+        appendKv(side, 'الخصم', fmtMoney(inv.discount));
+        if (j.verification && j.verification.stampPrefix) {
+          appendKv(side, 'بصمة الرمز', j.verification.stampPrefix + '… ' + (j.authentic ? '(مطابقة)' : '(غير مطابقة)'), { mono: true });
+        }
+        sideEl.appendChild(side);
+      }
+
+      appendRevisionNotices(j, mainEl);
+      if (exported && j.changes && (j.changes.anyChanged || j.recordState === 'changed')) {
+        renderInvoiceChanges(j.changes, mainEl);
+      }
+      renderInvoiceSnapshot(snap, mainEl);
+
+      if (exported) {
+        showPdfBox('invoice-verify', payload);
+        footnote.textContent = 'قارن كل التفاصيل أعلاه مع النسخة المطبوعة أو ملف PDF. يمكنك رفع ملف PDF الأصلي للتحقق الآلي من عدم تعديله.';
+      } else {
+        footnote.textContent = 'هذا الرمز قديم (لا يحتوي معرّف إصدار)؛ التفاصيل أعلاه من السجل الحالي. أعد تصدير الفاتورة من التطبيق للحصول على لقطة إصدار ثابتة وفحص ملف PDF.';
+      }
+      showLayout();
+    }).catch(function () {
+      showFatal('تعذر الاتصال بالخدمة', 'تحقق من اتصالك بالإنترنت ثم أعد المحاولة.');
+    });
   }
 
   function verifyConsent() {
@@ -417,41 +1440,87 @@
     var payload = { action: 'verify', code: code, h: printedHash, e: exportId };
     post('consent-verify', payload).then(function (res) {
       var j = res.json;
-      finish();
-      if (!j.ok) { addVerdict(el, 'bad', '✗ رمز غير صحيح — تأكد من مسح رمز QR المطبوع على الوثيقة.'); return; }
-      var date = j.signer && j.signer.signedAt ? new Date(j.signer.signedAt).toLocaleString('ar') : '—';
-      var statusAr = { signed: 'موقعة ومكتملة', pending: 'بانتظار التوقيع', rejected: 'مرفوضة من المريض', voided: 'ملغاة من العيادة', expired: 'منتهية الصلاحية' }[j.consent.status] || String(j.consent.status || '—');
-      var typeAr = { patient: 'المريض', witness: 'الشاهد', guardian: 'ولي الأمر', doctor: 'الطبيب' }[j.signer.type] || String(j.signer.type || '—');
-      var revoked = j.revoked === true;
-      var deleted = j.consent.deleted === true;
-      var hashStamped = j.verification.hashStamped === true;
-      var hashMatches = j.verification.hashMatches;
-      var qrHashBad = j.verification.qrHashChecked === true && j.verification.qrHashMatches === false;
-      if (deleted) addVerdict(el, 'bad', '✗ سجل الموافقة محذوف — لم يعد صالحًا كدليل.');
-      else if (qrHashBad) addVerdict(el, 'bad', '✗ بصمة الرمز المطبوع لا تطابق بصمة سجل الموافقة — قد يكون الرمز مستبدلاً. راجع العيادة.');
-      else if (hashStamped && hashMatches === false) addVerdict(el, 'bad', '✗ البصمة غير مطابقة — المحتوى تغيّر بعد التوقيع. راجع العيادة.');
-      else if (revoked || ['rejected', 'voided'].indexOf(j.consent.status) >= 0) addVerdict(el, 'warn', 'التوقيع مسجل لكن حالته الحالية: ' + statusAr);
-      else if (j.consent.status === 'signed' && hashMatches === true) addVerdict(el, 'ok', '✓ توثيق سليم — التوقيع أصيل والبصمة مطابقة للمحتوى الحالي.');
-      else if (j.consent.status === 'signed' && !hashStamped) addVerdict(el, 'warn', '⚠️ التوقيع موجود لكن لا تتوفر بصمة للمستند — لم يتم التحقق من سلامة المحتوى. يُرجى مراجعة العيادة.');
-      else if (j.consent.status === 'signed' && hashMatches === null) addVerdict(el, 'warn', '⚠️ تعذّر إعادة حساب بصمة المستند — لم يتم التحقق من سلامة المحتوى.');
-      else addVerdict(el, 'warn', 'التوقيع مسجل — حالة الموافقة الحالية: ' + statusAr);
-      var summary = section('ملخص التوقيع');
-      addRow(summary, 'الموقّع', typeAr + ' — ' + (j.signer.initials || '—'));
-      addRow(summary, 'المريض', j.consent.patientInitials || '—');
-      addRow(summary, 'تاريخ التوقيع', date);
-      addRow(summary, 'حالة الموافقة', statusAr);
-      if (hashStamped) {
-        var matchLabel = hashMatches === true ? '(مطابقة)' : (hashMatches === false ? '(غير مطابقة!)' : '(تعذّر التحقق)');
-        addRow(summary, 'بصمة المستند', (j.verification.hashFull || j.verification.hashPrefix || '') + ' ' + matchLabel, true);
-      } else {
-        addRow(summary, 'بصمة المستند', 'غير متوفرة — لم يتم التحقق من سلامة المحتوى');
+      if (!j.ok) {
+        if (j.error === 'rate_limited') showOnlyVerdict('warn', '⚠️ عدد كبير من المحاولات', 'أعد المحاولة بعد قليل.');
+        else if (j.error === 'invalid_code') showOnlyVerdict('bad', '✗ رمز التحقق غير صالح', 'تأكد من مسح رمز QR المطبوع على الوثيقة كاملاً.');
+        else showOnlyVerdict('bad', '✗ رمز غير صحيح', 'تأكد من مسح رمز QR المطبوع على الوثيقة كاملاً.');
+        return;
       }
-      if (j.verification.qrHashChecked === true) addRow(summary, 'بصمة رمز QR', j.verification.qrHashMatches === true ? 'مطابقة للبصمة المخزنة ✓' : 'غير مطابقة ✗');
-      el.appendChild(summary);
-      renderSnapshot(j, el);
-      showPdfBox('consent-verify', payload);
-      document.getElementById('footnote').textContent = 'قارن التفاصيل أعلاه مع الوثيقة، وارفع ملف PDF للتحقق الآلي من عدم تعديله.';
-    }).catch(function () { finish(); addVerdict(el, 'bad', '✗ تعذر الاتصال — تحقق من الإنترنت وأعد المحاولة.'); });
+      finish();
+      var v = j.verification || {};
+      var consent = j.consent || {};
+      var snap = j.snapshot && typeof j.snapshot === 'object' ? j.snapshot : {};
+      var exported = j.snapshotSource === 'export';
+      var signedDate = j.signer && j.signer.signedAt ? fmtDate(j.signer.signedAt, true) : (consent.signedAt ? fmtDate(consent.signedAt, true) : '—');
+      var statusAr = statusLabel(consent.status);
+      var typeAr = signerLabel(j.signer && j.signer.type);
+      var revoked = j.revoked === true;
+      var deleted = consent.deleted === true;
+      var hashStamped = v.hashStamped === true;
+      var hashMatches = v.hashMatches;
+      var qrHashBad = v.qrHashChecked === true && v.qrHashMatches === false;
+      var badges = [];
+      var rb = revisionBadge(j);
+      if (rb) badges.push(rb);
+      if (exported) badges.push({ text: 'لقطة إصدار ثابتة', cls: 'badge info' });
+
+      if (deleted) {
+        addVerdict('bad', '✗ سجل الموافقة محذوف', 'لم يعد هذا السجل صالحاً كدليل على الموافقة.', badges);
+      } else if (qrHashBad) {
+        addVerdict('bad', '✗ بصمة الرمز المطبوع لا تطابق سجل الموافقة', 'قد يكون الرمز مستبدلاً أو الوثيقة معدّلة. راجع العيادة.', badges);
+      } else if (hashStamped && hashMatches === false) {
+        addVerdict('bad', '✗ البصمة غير مطابقة — المحتوى تغيّر بعد التوقيع', 'لم يعد محتوى الموافقة مطابقاً للبصمة المسجلة وقت التوقيع. راجع العيادة.', badges);
+      } else if (revoked || ['rejected', 'voided'].indexOf(consent.status) >= 0) {
+        addVerdict('warn', 'التوقيع مسجل — لكن حالة الموافقة الحالية: ' + statusAr, 'الموافقة صدرت فعلاً، لكنها مرفوضة أو ملغاة حالياً. راجع العيادة.', badges);
+      } else if (j.isLatest === false) {
+        addVerdict('warn', '⚠️ موافقة أصلية — لكنها نسخة سابقة',
+          'هذه النسخة مطابقة للقطة وقت إصدارها (الإصدار ' + j.revision + ' من ' + j.totalRevisions + ')، لكن صدر إصدار أحدث من الموافقة يوم ' + fmtDate(j.supersededAt, true) + '.', badges);
+      } else if (exported && j.recordState === 'changed') {
+        addVerdict('warn', '⚠️ موافقة أصلية وقت الإصدار — تغيّرت حالتها بعد ذلك',
+          'اللقطة الأصلية محفوظة، لكن حالة الموافقة في السجل الحالي تختلف عما كانت عليه عند الإصدار.', badges);
+      } else if (consent.status === 'signed' && hashMatches === true) {
+        addVerdict('ok', '✓ توثيق سليم — التوقيع أصيل والبصمة مطابقة', 'الموافقة موقّعة، والبصمة تطابق المحتوى، واللقطة الكاملة محفوظة لدى Dentalis.', badges);
+      } else if (consent.status === 'signed' && !hashStamped) {
+        addVerdict('warn', '⚠️ التوقيع موجود لكن لا تتوفر بصمة للمستند', 'لم يمكن التحقق من سلامة المحتوى. يُرجى مراجعة العيادة.', badges);
+      } else if (consent.status === 'signed' && hashMatches === null) {
+        addVerdict('warn', '⚠️ تعذّر إعادة حساب بصمة المستند', 'لم يمكن التحقق من سلامة المحتوى. يُرجى مراجعة العيادة.', badges);
+      } else {
+        addVerdict('warn', 'التوقيع مسجل — حالة الموافقة الحالية: ' + statusAr, 'الموافقة مسجلة لدى Dentalis.', badges);
+      }
+
+      var side = make('section', 'panel');
+      side.appendChild(sectionHeader('ملخص التوقيع', '✍️'));
+      if (field(snap, 'clinicName')) appendKv(side, 'العيادة', field(snap, 'clinicName'));
+      appendKv(side, 'الموقّع', typeAr + ' — ' + ((j.signer && j.signer.initials) || '—'));
+      appendKv(side, 'المريض', field(snap, 'patientName') || consent.patientName || consent.patientInitials || '—');
+      appendKv(side, 'تاريخ التوقيع', signedDate);
+      appendKv(side, 'حالة الموافقة', statusAr);
+      if (j.revision !== null && j.revision !== undefined) {
+        appendKv(side, 'إصدار المستند', j.revision + ' من ' + j.totalRevisions);
+      }
+      if (hashStamped) {
+        var matchLabel = hashMatches === true ? 'مطابقة ✓' : (hashMatches === false ? 'غير مطابقة ✗' : 'تعذّر التحقق');
+        appendKv(side, 'بصمة المستند', (v.hashFull || v.hashPrefix || '—') + ' — ' + matchLabel, { mono: true });
+      } else {
+        appendKv(side, 'بصمة المستند', 'غير متوفرة');
+      }
+      if (v.qrHashChecked === true) {
+        appendKv(side, 'بصمة رمز QR', v.qrHashMatches === true ? 'مطابقة للبصمة المخزنة ✓' : 'غير مطابقة ✗');
+      }
+      sideEl.appendChild(side);
+
+      appendRevisionNotices(j, mainEl);
+      renderConsentSnapshot(snap, mainEl);
+      if (exported) {
+        showPdfBox('consent-verify', payload);
+        footnote.textContent = 'قارن التفاصيل أعلاه مع الوثيقة المطبوعة، ويمكنك رفع ملف PDF الأصلي للتحقق الآلي من عدم تعديله.';
+      } else {
+        footnote.textContent = 'هذا الرمز قديم (لا يحتوي معرّف إصدار)؛ التفاصيل أعلاه من السجل الحالي. أعد تصدير الموافقة من التطبيق للحصول على لقطة إصدار ثابتة وفحص ملف PDF.';
+      }
+      showLayout();
+    }).catch(function () {
+      showFatal('تعذر الاتصال بالخدمة', 'تحقق من اتصالك بالإنترنت ثم أعد المحاولة.');
+    });
   }
 
   function verifyChat() {
@@ -463,27 +1532,57 @@
     var payload = { action: 'verify', id: id, conv: conv, count: count, ts: ts, sha256: sha };
     post('chat-verify', payload).then(function (res) {
       var j = res.json;
-      finish();
       if (!j.ok) {
-        if (j.error === 'rate_limited') addVerdict(el, 'warn', '⚠️ عدد كبير من المحاولات — أعد المحاولة بعد قليل.');
-        else addVerdict(el, 'bad', 'رمز التحقق غير صالح — امسح رمز QR المطبوع كاملًا.');
+        if (j.error === 'rate_limited') showOnlyVerdict('warn', '⚠️ عدد كبير من المحاولات', 'أعد المحاولة بعد قليل.');
+        else showOnlyVerdict('bad', '✗ رمز التحقق غير صالح', 'تأكد من مسح رمز QR المطبوع على المحضر كاملاً.');
         return;
       }
-      if (j.registered === true && j.verified === true) addVerdict(el, 'ok', '✓ محضر موثّق — البصمة مسجلة لدى Dentalis ومطابقة للرمز.');
-      else if (j.registered === true) addVerdict(el, 'bad', '✗ بصمة الرمز لا تطابق السجل — قد يكون الرمز مستبدلاً أو معدلاً.');
-      else addVerdict(el, 'warn', '⚠️ بصمة سلامة غير مسجلة — لم يتم التأكد من صدورها عن Dentalis.');
-      var summary = section('ملخص التحقق');
-      if (j.clinicName) addRow(summary, 'العيادة', j.clinicName);
-      addRow(summary, 'بصمة السلامة (SHA-256)', j.digest || '—', true);
-      addRow(summary, 'عدد الرسائل', j.count != null ? String(j.count) : '—');
-      addRow(summary, 'تاريخ التصدير', j.exportedAtUtc || '—');
-      addRow(summary, 'المحادثة', j.conversationPrefix || '—');
-      addRow(summary, 'الحالة', j.registered === true ? (j.verified === true ? 'مسجلة ومطابقة ✓' : 'مسجلة لكن غير مطابقة ✗') : 'غير مسجلة');
-      el.appendChild(summary);
-      renderSnapshot(j, el);
-      showPdfBox('chat-verify', payload);
-      document.getElementById('footnote').textContent = 'قارن التفاصيل أعلاه مع المحضر المطبوع، وارفع ملف PDF للتحقق الآلي من عدم تعديله.';
-    }).catch(function () { finish(); addVerdict(el, 'bad', '✗ تعذر الاتصال — تحقق من الإنترنت وأعد المحاولة.'); });
+      finish();
+      var registered = j.registered === true;
+      var verified = j.verified === true;
+      var exported = j.snapshotSource === 'export';
+      var badges = [];
+      var rb = revisionBadge(j);
+      if (rb) badges.push(rb);
+      if (exported) badges.push({ text: 'لقطة إصدار ثابتة', cls: 'badge info' });
+      if (registered && verified) {
+        if (j.isLatest === false) {
+          addVerdict('warn', '⚠️ محضر موثّق — لكنه نسخة سابقة',
+            'البصمة مسجلة ومطابقة للرمز (الإصدار ' + j.revision + ' من ' + j.totalRevisions + ')، لكن صدر إصدار أحدث من هذا المحضر يوم ' + fmtDate(j.supersededAt, true) + '.', badges);
+        } else {
+          addVerdict('ok', '✓ محضر موثّق', 'بصمة السلامة مسجلة لدى Dentalis ومطابقة للرمز، واللقطة الكاملة لمحتوى المحضر محفوظة وقت الإصدار.', badges);
+        }
+      } else if (registered) {
+        addVerdict('bad', '✗ بصمة الرمز لا تطابق السجل', 'قد يكون الرمز مستبدلاً أو معدّلاً؛ البصمة المطبوعة تختلف عن البصمة المسجلة في Dentalis.', badges);
+      } else {
+        addVerdict('warn', '⚠️ بصمة سلامة غير مسجلة', 'لم يُعثر على سجل تصدير مطابق لدى Dentalis؛ البصمة معروضة للمقارنة فقط وليست شهادة إصدار.', badges);
+      }
+
+      var side = make('section', 'panel');
+      side.appendChild(sectionHeader('ملخص المحضر', '💬'));
+      if (j.clinicName) appendKv(side, 'العيادة', j.clinicName);
+      appendKv(side, 'المحادثة', j.conversationPrefix || '—');
+      appendKv(side, 'عدد الرسائل', j.count !== null && j.count !== undefined ? String(j.count) : '—');
+      appendKv(side, 'تاريخ التصدير', j.exportedAtUtc ? fmtDate(j.exportedAtUtc, true) : '—');
+      if (j.revision !== null && j.revision !== undefined) {
+        appendKv(side, 'الإصدار', j.revision + ' من ' + j.totalRevisions);
+      }
+      appendKv(side, 'بصمة السلامة (SHA-256)', j.digest || '—', { mono: true });
+      appendKv(side, 'الحالة', registered ? (verified ? 'مسجلة ومطابقة ✓' : 'مسجلة لكن غير مطابقة ✗') : 'غير مسجلة');
+      sideEl.appendChild(side);
+
+      appendRevisionNotices(j, mainEl);
+      renderSnapshot(j, mainEl);
+      if (exported) {
+        showPdfBox('chat-verify', payload);
+        footnote.textContent = 'قارن التفاصيل أعلاه مع المحضر المطبوع، ويمكنك رفع ملف PDF الأصلي للتحقق الآلي من عدم تعديله.';
+      } else {
+        footnote.textContent = 'هذا الرمز قديم أو غير مسجل بلقطة إصدار؛ لا يمكن مطابقة ملف PDF معه. أعد تصدير المحضر من التطبيق للحصول على تحقق كامل.';
+      }
+      showLayout();
+    }).catch(function () {
+      showFatal('تعذر الاتصال بالخدمة', 'تحقق من اتصالك بالإنترنت ثم أعد المحاولة.');
+    });
   }
 
   function verifyDocument() {
@@ -491,25 +1590,67 @@
     var payload = { action: 'verify', e: e };
     post('document-verify', payload).then(function (res) {
       var j = res.json;
-      finish();
       if (!j.ok) {
-        if (j.error === 'rate_limited') addVerdict(el, 'warn', '⚠️ عدد كبير من المحاولات — أعد المحاولة بعد قليل.');
-        else if (j.error === 'unknown_export') addVerdict(el, 'bad', '✗ مستند غير مسجل — لم يُعثر على لقطة إصدار مطابقة لدى Dentalis.');
-        else addVerdict(el, 'bad', '✗ رمز التحقق غير صالح.');
+        if (j.error === 'rate_limited') showOnlyVerdict('warn', '⚠️ عدد كبير من المحاولات', 'أعد المحاولة بعد قليل.');
+        else if (j.error === 'unknown_export') showOnlyVerdict('bad', '✗ مستند غير مسجل', 'لم يُعثر على لقطة إصدار مطابقة لدى Dentalis. تأكد من مسح رمز QR المطبوع كاملاً.');
+        else showOnlyVerdict('bad', '✗ رمز التحقق غير صالح', 'تأكد من مسح رمز QR المطبوع على المستند كاملاً.');
         return;
       }
-      addVerdict(el, 'ok', '✓ مستند موثّق — مسجّل لدى Dentalis مع لقطة كاملة وقت الإصدار.');
-      var summary = section('ملخص التحقق');
-      addRow(summary, 'نوع المستند', String(j.docType || '—'));
-      addRow(summary, 'معرّف المستند', String(j.refId || '—'));
-      addRow(summary, 'تاريخ الإصدار', String(j.issuedAt || '—'));
-      if (j.clinicName) addRow(summary, 'العيادة', j.clinicName);
-      if (j.contentHash) addRow(summary, 'البصمة', String(j.contentHash), true);
-      el.appendChild(summary);
-      renderSnapshot(j, el);
+      finish();
+      var badges = [];
+      var rb = revisionBadge(j);
+      if (rb) badges.push(rb);
+      badges.push({ text: 'لقطة إصدار ثابتة', cls: 'badge info' });
+      if (j.isLatest === false) {
+        addVerdict('warn', '⚠️ مستند موثّق — لكنه نسخة سابقة',
+          'هذا المستند أصلي ومسجل لدى Dentalis (الإصدار ' + j.revision + ' من ' + j.totalRevisions + ')، لكن صدر إصدار أحدث منه يوم ' + fmtDate(j.supersededAt, true) + '. تحقق من النسخة الأحدث المطبوعة بآخر رمز QR.', badges);
+      } else {
+        addVerdict('ok', '✓ مستند موثّق',
+          'هذا المستند صادر ومسجّل لدى Dentalis مع لقطة كاملة لمحتواه وقت الإصدار.', badges);
+      }
+
+      var side = make('section', 'panel');
+      side.appendChild(sectionHeader('ملخص التحقق', '📄'));
+      appendKv(side, 'نوع المستند', docTypeLabel(j.docType));
+      appendKv(side, 'معرّف المستند', j.refId || '—');
+      appendKv(side, 'تاريخ الإصدار', j.issuedAt ? fmtDate(j.issuedAt, true) : '—');
+      if (j.clinicName) appendKv(side, 'العيادة', j.clinicName);
+      if (j.revision !== null && j.revision !== undefined) {
+        appendKv(side, 'الإصدار', j.revision + ' من ' + j.totalRevisions);
+      }
+      if (j.contentHash) appendKv(side, 'البصمة', j.contentHash, { mono: true });
+      sideEl.appendChild(side);
+
+      appendRevisionNotices(j, mainEl);
+      renderSnapshot(j, mainEl);
       showPdfBox('document-verify', payload);
-      document.getElementById('footnote').textContent = 'قارن كل التفاصيل أعلاه مع النسخة المطبوعة، وارفع ملف PDF للتحقق الآلي من عدم تعديله.';
-    }).catch(function () { finish(); addVerdict(el, 'bad', '✗ تعذر الاتصال — تحقق من الإنترنت وأعد المحاولة.'); });
+      footnote.textContent = 'قارن كل التفاصيل أعلاه مع النسخة المطبوعة، ويمكنك رفع ملف PDF الأصلي للتحقق الآلي من عدم تعديله.';
+      showLayout();
+    }).catch(function () {
+      showFatal('تعذر الاتصال بالخدمة', 'تحقق من اتصالك بالإنترنت ثم أعد المحاولة.');
+    });
+  }
+
+  function setupHeader() {
+    var title = document.getElementById('page-title');
+    var sub = document.getElementById('page-sub');
+    if (type === 'invoice') {
+      title.textContent = '🧾 التحقق من صحة فاتورة';
+      sub.textContent = 'Dentalis Invoice Verification';
+      document.title = 'التحقق من فاتورة — Dentalis';
+    } else if (type === 'consent') {
+      title.textContent = '✍️ التحقق من موافقة إلكترونية';
+      sub.textContent = 'Dentalis Consent Verification';
+      document.title = 'التحقق من موافقة — Dentalis';
+    } else if (type === 'chat') {
+      title.textContent = '💬 التحقق من محضر محادثة';
+      sub.textContent = 'Dentalis Chat Transcript Verification';
+      document.title = 'التحقق من محضر محادثة — Dentalis';
+    } else if (type === 'document') {
+      title.textContent = '📄 التحقق من مستند';
+      sub.textContent = 'Dentalis Document Verification';
+      document.title = 'التحقق من مستند — Dentalis';
+    }
   }
 
   setupHeader();
@@ -517,7 +1658,7 @@
   else if (type === 'consent') verifyConsent();
   else if (type === 'chat') verifyChat();
   else if (type === 'document') verifyDocument();
-  else { finish(); addVerdict(el, 'bad', 'نوع المستند غير معروف.'); }
+  else showOnlyVerdict('bad', 'نوع المستند غير معروف', 'الرابط لا يحتوي على نوع تحقق مدعوم.');
 })();
 </script>
 </body>
