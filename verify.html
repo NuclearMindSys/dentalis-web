@@ -497,9 +497,18 @@
   'use strict';
 
   var params = new URLSearchParams(location.search);
+  var shortCode = (params.get('c') || '').trim();
+  var shortMode = /^[A-Za-z0-9_-]{22}$/.test(shortCode);
   var rawApi = params.get('api') || '';
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(rawApi)) {
-    rawApi = 'https://qvkfrjvvuhhmfdxmjvei.supabase.co';
+    if (shortMode) {
+      // Short links default to production; dev/test exports append &env=dev.
+      rawApi = params.get('env') === 'dev'
+        ? 'https://qvkfrjvvuhhmfdxmjvei.supabase.co'
+        : 'https://tsdfkqlqxuuhiudexmjw.supabase.co';
+    } else {
+      rawApi = 'https://qvkfrjvvuhhmfdxmjvei.supabase.co';
+    }
   }
   var type = (params.get('type') || '').toLowerCase();
   var loading = document.getElementById('loading');
@@ -1647,12 +1656,12 @@
     return panel;
   }
 
-  function verifyInvoice() {
+  function verifyInvoice(overridePayload) {
     var id = params.get('id') || '';
     var stamp = params.get('s') || '';
     var version = Number(params.get('v') || '2');
     var exportId = params.get('e') || '';
-    var payload = { action: 'verify', invoiceId: id, stamp: stamp, version: version, e: exportId };
+    var payload = overridePayload || { action: 'verify', invoiceId: id, stamp: stamp, version: version, e: exportId };
     post('invoice-verify', payload).then(function (res) {
       var j = res.json;
       if (!j.ok) {
@@ -1740,11 +1749,11 @@
     });
   }
 
-  function verifyConsent() {
+  function verifyConsent(overridePayload) {
     var code = params.get('s') || '';
     var printedHash = params.get('h') || '';
     var exportId = params.get('e') || '';
-    var payload = { action: 'verify', code: code, h: printedHash, e: exportId };
+    var payload = overridePayload || { action: 'verify', code: code, h: printedHash, e: exportId };
     post('consent-verify', payload).then(function (res) {
       var j = res.json;
       if (!j.ok) {
@@ -1832,13 +1841,13 @@
     });
   }
 
-  function verifyChat() {
+  function verifyChat(overridePayload) {
     var id = params.get('id') || '';
     var conv = params.get('conv') || '';
     var count = params.get('count') || '';
     var ts = params.get('ts') || '';
     var sha = params.get('sha256') || '';
-    var payload = { action: 'verify', id: id, conv: conv, count: count, ts: ts, sha256: sha };
+    var payload = overridePayload || { action: 'verify', id: id, conv: conv, count: count, ts: ts, sha256: sha };
     post('chat-verify', payload).then(function (res) {
       var j = res.json;
       if (!j.ok) {
@@ -1896,9 +1905,9 @@
     });
   }
 
-  function verifyDocument() {
+  function verifyDocument(overridePayload) {
     var e = params.get('e') || '';
-    var payload = { action: 'verify', e: e };
+    var payload = overridePayload || { action: 'verify', e: e };
     post('document-verify', payload).then(function (res) {
       var j = res.json;
       if (!j.ok) {
@@ -1970,8 +1979,37 @@
     }
   }
 
+  function verifyShortCode() {
+    loadingText.textContent = 'جاري قراءة رمز التحقق…';
+    post('verify-resolve', { action: 'resolve', c: shortCode }).then(function (res) {
+      var r = res.json;
+      if (!r.ok) {
+        if (r.error === 'rate_limited') {
+          showOnlyVerdict('warn', '⚠️ عدد كبير من المحاولات', 'أعد المحاولة بعد قليل.');
+        } else if (r.error === 'unknown_export') {
+          showOnlyVerdict('bad', '✗ رمز التحقق غير مسجل', 'لم يُعثر على مستند مطابق لهذا الرمز في Dentalis. تأكد من مسح رمز QR المطبوع كاملاً.');
+        } else {
+          showOnlyVerdict('bad', '✗ رمز التحقق غير صالح', 'تأكد من مسح رمز QR المطبوع كاملاً.');
+        }
+        return;
+      }
+      loadingText.textContent = 'جاري التحقق من المستند…';
+      var kind = r.kind || 'document';
+      type = (kind === 'invoice' || kind === 'consent' || kind === 'chat')
+        ? kind : 'document';
+      setupHeader();
+      if (kind === 'invoice') verifyInvoice(r.payload);
+      else if (kind === 'consent') verifyConsent(r.payload);
+      else if (kind === 'chat') verifyChat(r.payload);
+      else verifyDocument(r.payload);
+    }).catch(function () {
+      showFatal('تعذر الاتصال بالخدمة', 'تحقق من اتصالك بالإنترنت ثم أعد المحاولة.');
+    });
+  }
+
   setupHeader();
-  if (type === 'invoice') verifyInvoice();
+  if (shortMode) verifyShortCode();
+  else if (type === 'invoice') verifyInvoice();
   else if (type === 'consent') verifyConsent();
   else if (type === 'chat') verifyChat();
   else if (type === 'document') verifyDocument();
