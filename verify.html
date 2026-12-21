@@ -531,7 +531,7 @@
     expired: 'منتهية الصلاحية',
     draft: 'مسودة'
   };
-  var SIGNER_AR = { patient: 'المريض', witness: 'الشاهد', guardian: 'ولي الأمر', doctor: 'الطبيب' };
+  var SIGNER_AR = { patient: 'المريض', witness: 'الشاهد', guardian: 'ولي الأمر', doctor: 'الطبيب', nurse: 'الممرض', companion: 'المرافق', other: 'آخر' };
   var DOCTYPE_AR = {
     invoice: 'فاتورة',
     consent: 'موافقة إلكترونية',
@@ -544,6 +544,35 @@
     lab_ticket: 'تذكرة مختبر',
     lab_report: 'تقرير مختبر',
     lab_label: 'ملصق مختبر'
+  };
+  var LANG_AR = {
+    auto: 'لغة التطبيق',
+    ar: 'العربية',
+    en: 'الإنجليزية',
+    fr: 'الفرنسية',
+    de: 'الألمانية',
+    es: 'الإسبانية',
+    ru: 'الروسية',
+    tr: 'التركية'
+  };
+  var TREATMENT_STATUS_AR = {
+    0: 'غير نشط',
+    1: 'مخطط',
+    2: 'قيد التنفيذ',
+    3: 'مكتمل',
+    4: 'ملغى',
+    5: 'بالانتظار',
+    6: 'خطة بديلة مؤرشفة'
+  };
+  var SECTION_AR = {
+    chart: 'المخطط السني',
+    summary: 'الملخص الإحصائي',
+    affected_teeth: 'الأسنان المتأثرة',
+    detailed_diagnosis: 'التشخيص المفصل',
+    tooth_photos: 'صور الأسنان',
+    tooth_images: 'صور الأسنان',
+    treatment_plan: 'خطة العلاج',
+    notes: 'ملاحظات'
   };
   var LABELS = {
     title: 'العنوان',
@@ -707,7 +736,38 @@
     branch: 'الفرع',
     dateRange: 'الفترة',
     from: 'من',
-    to: 'إلى'
+    to: 'إلى',
+    number: 'رقم الفاتورة',
+    allergy: 'الحساسية',
+    reaction: 'التفاعل',
+    consent: 'الموافقة',
+    signedAt: 'تاريخ التوقيع',
+    totalTreatments: 'إجمالي العلاجات',
+    completed: 'مكتملة',
+    inProgress: 'قيد التنفيذ',
+    planned: 'مخططة',
+    totalCost: 'إجمالي التكلفة',
+    costAtIssue: 'التكلفة',
+    tooth: 'السن',
+    treatment: 'العلاج',
+    subOption: 'الاختيار الفرعي',
+    startDate: 'تاريخ البداية',
+    endDate: 'تاريخ النهاية',
+    planName: 'اسم الخطة',
+    totalCostLabel: 'إجمالي التكلفة',
+    phone: 'الهاتف',
+    lab: 'المختبر',
+    orderRef: 'مرجع الطلب',
+    numbers: 'الأرقام',
+    numberingSystem: 'نظام ترقيم الأسنان',
+    sections: 'الأقسام',
+    affectedTeeth: 'الأسنان المتأثرة',
+    diagnoses: 'التشخيصات',
+    oralMap: 'حالة الأسنان',
+    statuses: 'الحالات',
+    plans: 'الخطط',
+    treatmentA: 'علاج الخطة أ',
+    treatmentB: 'علاج الخطة ب'
   };
 
   function make(tag, cls, text) {
@@ -885,13 +945,59 @@
 
   function docTypeLabel(code) {
     if (!code) return '—';
-    var ar = DOCTYPE_AR[String(code)];
-    return ar ? ar + ' (' + code + ')' : String(code);
+    return DOCTYPE_AR[String(code)] || String(code);
+  }
+
+  function languageLabel(code) {
+    if (!code) return '—';
+    var key = String(code).toLowerCase().split(/[-_]/)[0];
+    return LANG_AR[key] || String(code);
+  }
+
+  function treatmentStatusLabel(value, fallback) {
+    if (value === null || value === undefined || value === '') {
+      return fallback || '—';
+    }
+    if (typeof value === 'number' || /^\d+$/.test(String(value))) {
+      var n = Number(value);
+      if (Object.prototype.hasOwnProperty.call(TREATMENT_STATUS_AR, n)) {
+        return TREATMENT_STATUS_AR[n];
+      }
+    }
+    var s = String(value);
+    if (STATUS_AR[s]) return STATUS_AR[s];
+    return fallback || s;
+  }
+
+  function sectionLabel(code) {
+    var key = String(code || '').toLowerCase();
+    return SECTION_AR[key] || String(code || '—');
   }
 
   function signerLabel(code) {
     if (!code) return '—';
     return SIGNER_AR[String(code)] || String(code);
+  }
+
+  function isHiddenKey(key) {
+    var k = String(key || '');
+    var lower = k.toLowerCase();
+    if (!k) return true;
+    if (k === 'title' || k === 'generatedAt' || k === 'refId' || k === 'docType') return true;
+    if (lower === 'id' || lower === 'uuid') return true;
+    if (/_id$/.test(lower)) return true;
+    if (/[a-z0-9]Id$/.test(k)) return true;
+    if (k.charAt(0) === '_') return true;
+    if (lower === 'created_at' || lower === 'updated_at' || lower === 'deleted_at' ||
+        lower === 'synced_at' || lower === 'last_modified' || lower === 'op_key') return true;
+    if (lower.indexOf('is_sync') === 0 || lower.indexOf('is_delet') === 0 ||
+        lower.indexOf('is_notes_visible') === 0 || lower.indexOf('is_diagnosis_visible') === 0 ||
+        lower === 'is_active' || lower === 'is_system' || lower === 'is_draft') return true;
+    if (/_(ar|en|fr|de|es|ru|tr)$/i.test(k)) return true;
+    if (lower === 'signature_base64' || lower === 'signature_points' ||
+        lower === 'signature_image_path' || lower === 'voice_base64' ||
+        lower === 'voice_path' || lower === 'attachment_path') return true;
+    return false;
   }
 
   function labelOf(key) {
@@ -912,8 +1018,10 @@
   function displayText(key, value) {
     if (value === null || value === undefined || value === '') return '—';
     if (typeof value === 'boolean') return value ? 'نعم' : 'لا';
+    if (key === 'exportLanguage' || key === 'signedContentLanguage') return languageLabel(value);
     if (typeof value === 'number') {
-      if (/(cost|price|amount|total|discount|paid|remaining|due|balance|spent|billed|outstanding|difference|subtotal|tax|net)/i.test(key)) {
+      if (/^(status|treatment_status)$/i.test(key)) return treatmentStatusLabel(value);
+      if (/(cost|price|amount|total|discount|paid|remaining|due|balance|spent|billed|outstanding|difference|subtotal|tax|net|paidAtIssue|remainingAtIssue|totalAmount)/i.test(key)) {
         return fmtMoney(value);
       }
       return String(value);
@@ -921,8 +1029,15 @@
     var s = String(value);
     if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return fmtDate(s, true);
     if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-    if (/status/i.test(key) && /^[a-z_]+$/.test(s)) return statusLabel(s);
+    if (/status/i.test(key)) {
+      if (/^\d+$/.test(s)) return treatmentStatusLabel(Number(s));
+      if (/^[a-z_]+$/.test(s)) return statusLabel(s);
+    }
     if (/signerType/i.test(key) && /^[a-z_]+$/.test(s)) return signerLabel(s);
+    if (key === 'numberingSystem') {
+      return s === 'FDI' ? 'FDI (عالمي)' : s === 'Universal' ? 'Universal (أمريكي)' : s === 'Palmer' ? 'Palmer' : s;
+    }
+    if (key === 'sections') return sectionLabel(s);
     return s;
   }
 
@@ -935,11 +1050,21 @@
     return null;
   }
 
+  function languageBadge(snap) {
+    if (!snap || typeof snap !== 'object') return null;
+    var lang = field(snap, 'exportLanguage', 'signedContentLanguage');
+    if (!lang) return null;
+    return { text: 'لغة التصدير: ' + languageLabel(lang), cls: 'badge info' };
+  }
+
   function revisionBadge(data) {
     if (data.revision === null || data.revision === undefined) return null;
     var text = 'الإصدار ' + data.revision + ' من ' + data.totalRevisions;
     if (data.isLatest === false) return { text: text + ' — نسخة سابقة', cls: 'badge warn' };
     if (data.isLatest === true && data.totalRevisions > 1) return { text: text + ' — الإصدار الأحدث', cls: 'badge ok' };
+    if (data.copiesInRevision && data.copiesInRevision > 1) {
+      return { text: text + ' — ' + data.copiesInRevision + ' نسخ من نفس الإصدار', cls: 'badge ok' };
+    }
     return { text: text, cls: 'badge' };
   }
 
@@ -947,17 +1072,22 @@
     if (data.isLatest === false) {
       parent.appendChild(noticeBox(
         'warn', '⚠️', 'نسخة سابقة — صدر إصدار أحدث من هذا المستند',
-        'هذه النسخة أصلية ومطابقة للقطة وقت إصدارها (الإصدار ' + data.revision + ' من ' + data.totalRevisions + ')، لكن صدر إصدار أحدث منها يوم ' + fmtDate(data.supersededAt, true) + '. تحقق من النسخة الأحدث المطبوعة بآخر رمز QR.'
+        'هذه النسخة أصلية ومطابقة للقطة وقت إصدارها (الإصدار ' + data.revision + ' من ' + data.totalRevisions + ')، لكن صدر إصدار أحدث بمحتوى مختلف يوم ' + fmtDate(data.supersededAt, true) + '. تحقق من النسخة الأحدث المطبوعة بآخر رمز QR.'
       ));
     } else if (data.isLatest === true && data.totalRevisions > 1) {
       parent.appendChild(noticeBox(
         'info', 'ℹ️', 'هذا هو الإصدار الأحدث (' + data.revision + ' من ' + data.totalRevisions + ')',
-        'توجد ' + (data.totalRevisions - 1) + ' إصدارات سابقة لنفس المستند؛ هذه النسخة هي الأحدث المسجلة.'
+        'توجد ' + (data.totalRevisions - 1) + ' إصدارات سابقة بمحتوى مختلف لنفس المستند؛ هذه النسخة هي الأحدث المسجلة.'
       ));
     }
   }
 
   /* ---------------- Generic snapshot renderer ---------------- */
+
+  function visibleKeys(obj) {
+    if (!obj || typeof obj !== 'object') return [];
+    return Object.keys(obj).filter(function (k) { return !isHiddenKey(k); });
+  }
 
   function renderGenericValue(parent, key, value, depth) {
     if (value === null || value === undefined) return;
@@ -980,15 +1110,17 @@
       if (value.every(function (x) { return x && typeof x === 'object' && !Array.isArray(x); })) {
         var cols = [];
         value.forEach(function (item) {
-          Object.keys(item).forEach(function (k) {
+          visibleKeys(item).forEach(function (k) {
             if (cols.indexOf(k) < 0 && (item[k] === null || typeof item[k] !== 'object')) cols.push(k);
           });
         });
         var colPriority = [
-          'drugName', 'genericName', 'strength', 'form', 'doseAmount', 'doseUnit',
-          'frequency', 'frequencyValue', 'frequencyPeriod', 'durationDays', 'instructions',
-          'tooth', 'toothNumber', 'tooth_name', 'treatmentName', 'name', 'description',
-          'date', 'status', 'cost', 'price', 'amount', 'notes', 'id'
+          'tooth', 'treatment', 'subOption', 'status', 'cost', 'startDate', 'endDate',
+          'date', 'patientName', 'treatmentName', 'drugName', 'genericName', 'strength',
+          'form', 'doseAmount', 'doseUnit', 'frequency', 'frequencyValue', 'frequencyPeriod',
+          'durationDays', 'instructions', 'number', 'total', 'remaining', 'amount', 'method',
+          'planName', 'signedAt', 'quantity', 'diagnosis', 'notes', 'doctor', 'allergy', 'reaction',
+          'name', 'description', 'price', 'plan', 'status_'
         ];
         cols.sort(function (a, b) {
           var ia = colPriority.indexOf(a);
@@ -1007,12 +1139,12 @@
           ));
         }
         value.forEach(function (item, idx) {
-          var nestedKeys = Object.keys(item).filter(function (k) {
+          var nestedKeys = visibleKeys(item).filter(function (k) {
             return item[k] !== null && item[k] !== undefined && typeof item[k] === 'object';
           });
           if (!nestedKeys.length) return;
           var detail = make('div', 'nested-item');
-          var itemHint = field(item, 'drugName', 'name', 'treatmentName', 'invoiceNumber', 'orderNumber', 'tooth', 'toothId', 'id');
+          var itemHint = field(item, 'drugName', 'name', 'treatment', 'treatmentName', 'number', 'planName', 'tooth', 'date');
           detail.appendChild(make('div', 'nested-title', label + ' #' + (idx + 1) + (itemHint ? ' — ' + String(itemHint) : '')));
           nestedKeys.forEach(function (k) { renderGenericValue(detail, k, item[k], depth + 1); });
           block.appendChild(detail);
@@ -1023,7 +1155,7 @@
       parent.appendChild(block);
       return;
     }
-    var keys = Object.keys(value);
+    var keys = visibleKeys(value);
     if (!keys.length) return;
     var sub = make('div', depth === 0 ? 'sub-block' : 'nested-item');
     if (label) sub.appendChild(make('h3', 'sub-title', label));
@@ -1035,15 +1167,12 @@
     if (!snap || typeof snap !== 'object') return;
     var sec = make('section', 'panel');
     sec.appendChild(sectionHeader('تفاصيل المستند الكاملة', '📄'));
-    if (typeof snap.title === 'string' && snap.title.trim()) {
-      sec.appendChild(make('div', 'doc-title', snap.title));
-    }
     var priority = [
-      'patientName', 'patientId', 'patientPhone', 'clinicName', 'doctorName',
-      'prescriptionNumber', 'issuedAt', 'generatedAt', 'invoiceNumber', 'invoiceDate',
-      'totalAmount', 'totalBilled', 'totalPaid', 'totalOutstanding'
+      'patientName', 'patientPhone', 'clinicName', 'doctorName', 'prescriptionNumber',
+      'invoiceNumber', 'invoiceDate', 'prescriptionDate', 'date', 'exportLanguage',
+      'totalAmount', 'totalBilled', 'totalPaid', 'totalOutstanding', 'totalSpent'
     ];
-    var keys = Object.keys(snap).filter(function (k) { return k !== 'title'; });
+    var keys = visibleKeys(snap).filter(function (k) { return k !== 'exportLanguage'; });
     keys.sort(function (a, b) {
       var ia = priority.indexOf(a);
       var ib = priority.indexOf(b);
@@ -1058,6 +1187,133 @@
 
   /* ---------------- Custom snapshot renderers ---------------- */
 
+  function dateOnlyText(value) {
+    if (value === null || value === undefined) return '';
+    var s = String(value).trim();
+    if (!s) return '';
+    var m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+    return m ? m[1] : s;
+  }
+
+  function localizedValue(row, baseKey, lang) {
+    if (!row || typeof row !== 'object') return '';
+    if (lang) {
+      var v = row[baseKey + '_' + lang];
+      if (v !== null && v !== undefined && String(v).trim() !== '') return String(v).trim();
+    }
+    var base = row[baseKey];
+    return base === null || base === undefined ? '' : String(base).trim();
+  }
+
+  function normalizeTreatmentRow(row, lang) {
+    row = row || {};
+    var isNew = row.treatment !== undefined && row.treatment_type_name === undefined &&
+      row.treatment_type_name_ar === undefined;
+    if (isNew) {
+      return {
+        tooth: field(row, 'tooth') || '—',
+        treatment: field(row, 'treatment') || '—',
+        status: treatmentStatusLabel(field(row, 'status')),
+        cost: field(row, 'cost'),
+        startDate: dateOnlyText(field(row, 'startDate', 'start_date')),
+        endDate: dateOnlyText(field(row, 'endDate', 'end_date')),
+        notes: field(row, 'notes') || ''
+      };
+    }
+    var baseName = localizedValue(row, 'treatment_type_name', lang) ||
+      localizedValue(row, 'treatment_type_name', '');
+    var sub = localizedValue(row, 'sub_option_name', lang) ||
+      localizedValue(row, 'sub_option_name', '');
+    var name = baseName;
+    if (sub && name && name.indexOf(sub) < 0) name = name + ' (' + sub + ')';
+    var toothVal = localizedValue(row, 'tooth_name', lang) ||
+      field(row, 'tooth_id', 'tooth_number') || '';
+    var statusVal = treatmentStatusLabel(field(row, 'treatment_status'));
+    return {
+      tooth: toothVal || '—',
+      treatment: name || '—',
+      status: statusVal,
+      cost: field(row, 'cost'),
+      startDate: dateOnlyText(field(row, 'start_date')),
+      endDate: dateOnlyText(field(row, 'end_date')),
+      notes: field(row, 'notes') || ''
+    };
+  }
+
+  function treatmentRowsTable(rows, parent, emptyText) {
+    parent.appendChild(tableOrEmpty(
+      ['#', 'السن', 'العلاج', 'الحالة', 'التكلفة', 'تاريخ البداية', 'تاريخ النهاية', 'ملاحظات'],
+      rows.map(function (r, idx) {
+        return [
+          String(idx + 1),
+          r.tooth || '—',
+          r.treatment || '—',
+          r.status || '—',
+          r.cost !== null && r.cost !== undefined && r.cost !== ''
+            ? fmtMoney(r.cost) : '—',
+          r.startDate || '—',
+          r.endDate || '—',
+          r.notes || '—'
+        ];
+      }),
+      emptyText || 'لا توجد علاجات مسجلة في اللقطة.'
+    ));
+  }
+
+  function renderTreatmentPlanSnapshot(snap, parent) {
+    if (!snap || typeof snap !== 'object') return;
+    var lang = field(snap, 'exportLanguage') || 'ar';
+    var s = make('section', 'panel');
+    s.appendChild(sectionHeader('تفاصيل خطة العلاج كما أُصدرت', '🦷'));
+    var detail = make('div', 'detail-rows');
+    if (field(snap, 'patientName')) appendKv(detail, 'المريض', field(snap, 'patientName'));
+    if (field(snap, 'planName')) appendKv(detail, 'اسم الخطة', field(snap, 'planName'));
+    if (field(snap, 'planA', 'planB') || snap.treatmentsA) {
+      var planAName = field(snap.planA || {}, 'name') || field(snap.planA || {}, 'planName');
+      var planBName = field(snap.planB || {}, 'name') || field(snap.planB || {}, 'planName');
+      if (planAName) appendKv(detail, 'الخطة أ', planAName);
+      if (planBName) appendKv(detail, 'الخطة ب', planBName);
+      var sum = field(snap, 'summary');
+      var costA = sum ? field(sum, 'costA') : field(snap, 'costA');
+      var costB = sum ? field(sum, 'costB') : field(snap, 'costB');
+      var diff = sum ? field(sum, 'difference') : field(snap, 'difference');
+      var currency = sum ? field(sum, 'currency') : field(snap, 'currency');
+      if (costA !== null) appendKv(detail, 'تكلفة الخطة أ', fmtMoney(costA) + (currency && String(currency) !== '$' ? ' ' + currency : ''));
+      if (costB !== null) appendKv(detail, 'تكلفة الخطة ب', fmtMoney(costB) + (currency && String(currency) !== '$' ? ' ' + currency : ''));
+      if (diff !== null) appendKv(detail, 'الفرق', fmtMoney(diff) + (currency && String(currency) !== '$' ? ' ' + currency : ''));
+      s.appendChild(detail);
+      var rowsA = (Array.isArray(snap.treatmentsA) ? snap.treatmentsA : []).map(function (r) { return normalizeTreatmentRow(r, lang); });
+      var rowsB = (Array.isArray(snap.treatmentsB) ? snap.treatmentsB : []).map(function (r) { return normalizeTreatmentRow(r, lang); });
+      s.appendChild(make('h3', 'sub-title', 'علاجات الخطة أ (' + rowsA.length + ')'));
+      treatmentRowsTable(rowsA, s, 'لا توجد علاجات في الخطة أ.', true);
+      s.appendChild(make('h3', 'sub-title', 'علاجات الخطة ب (' + rowsB.length + ')'));
+      treatmentRowsTable(rowsB, s, 'لا توجد علاجات في الخطة ب.', true);
+      parent.appendChild(s);
+      return;
+    }
+    var rows = (Array.isArray(snap.treatments) ? snap.treatments : []).map(function (r) {
+      return normalizeTreatmentRow(r, lang);
+    });
+    var summary = field(snap, 'summary');
+    var summaryObj = summary && typeof summary === 'object' ? summary : null;
+    var count = summaryObj && field(summaryObj, 'totalTreatments') !== null
+      ? field(summaryObj, 'totalTreatments') : rows.length;
+    var totalCost = summaryObj && field(summaryObj, 'totalCost') !== null
+      ? field(summaryObj, 'totalCost')
+      : rows.reduce(function (sum, r) { return sum + (Number(r.cost) || 0); }, 0);
+    appendKv(detail, 'عدد العلاجات', String(count));
+    if (summaryObj) {
+      if (field(summaryObj, 'completed') !== null) appendKv(detail, 'مكتملة', String(field(summaryObj, 'completed')));
+      if (field(summaryObj, 'inProgress') !== null) appendKv(detail, 'قيد التنفيذ', String(field(summaryObj, 'inProgress')));
+      if (field(summaryObj, 'planned') !== null) appendKv(detail, 'مخططة', String(field(summaryObj, 'planned')));
+    }
+    appendKv(detail, 'إجمالي التكلفة', fmtMoney(totalCost));
+    s.appendChild(detail);
+    s.appendChild(make('h3', 'sub-title', 'العلاجات (' + rows.length + ')'));
+    treatmentRowsTable(rows, s);
+    parent.appendChild(s);
+  }
+
   function renderInvoiceSnapshot(snap, parent) {
     if (!snap || typeof snap !== 'object') return;
     var s = make('section', 'panel');
@@ -1067,8 +1323,9 @@
     if (field(snap, 'invoiceDate')) appendKv(detail, 'تاريخ الفاتورة', displayText('invoiceDate', field(snap, 'invoiceDate')));
     if (field(snap, 'clinicName')) appendKv(detail, 'العيادة', field(snap, 'clinicName'));
     if (field(snap, 'patientName')) appendKv(detail, 'المريض', field(snap, 'patientName'));
-    if (field(snap, 'statusAtIssue', 'statusLabel', 'statusCode')) {
+    if (field(snap, 'statusAtIssue', 'statusLabel', 'statusCode', 'status')) {
       var st = field(snap, 'statusAtIssue', 'statusCode');
+      if (st === null) st = field(snap, 'status');
       var stText = field(snap, 'statusLabel');
       appendKv(detail, 'الحالة عند الإصدار', statusLabel(st, stText));
     }
@@ -1081,35 +1338,40 @@
     if (field(snap, 'discountPercent') !== null && Number(field(snap, 'discountPercent')) !== 0) {
       appendKv(detail, 'نسبة الخصم', String(field(snap, 'discountPercent')) + '%');
     }
-    if (field(snap, 'paidAtIssue') !== null) appendKv(detail, 'المدفوع عند الإصدار', fmtMoney(field(snap, 'paidAtIssue')));
-    if (field(snap, 'remainingAtIssue') !== null) appendKv(detail, 'المتبقي عند الإصدار', fmtMoney(field(snap, 'remainingAtIssue')));
-    if (field(snap, 'exportLanguage')) appendKv(detail, 'لغة التصدير', field(snap, 'exportLanguage'));
+    if (field(snap, 'paidAtIssue', 'paid') !== null) appendKv(detail, 'المدفوع عند الإصدار', fmtMoney(field(snap, 'paidAtIssue', 'paid')));
+    if (field(snap, 'remainingAtIssue', 'remaining') !== null) appendKv(detail, 'المتبقي عند الإصدار', fmtMoney(field(snap, 'remainingAtIssue', 'remaining')));
+    if (field(snap, 'exportLanguage')) appendKv(detail, 'لغة التصدير', languageLabel(field(snap, 'exportLanguage')));
     if (field(snap, 'notes')) appendKv(detail, 'ملاحظات', field(snap, 'notes'));
     s.appendChild(detail);
 
     var items = Array.isArray(snap.items) ? snap.items : [];
     s.appendChild(make('h3', 'sub-title', 'البنود (' + items.length + ')'));
     s.appendChild(tableOrEmpty(
-      ['السن', 'العلاج', 'الاختيار الفرعي', 'التكلفة', 'التشخيص'],
+      ['السن', 'العلاج', 'الحالة', 'التكلفة', 'التشخيص'],
       items.map(function (it) {
         var t = it || {};
-        var hasGeneric = !t.tooth_name && !t.treatment_type_name && (t.description || t.total_price !== undefined || t.cost !== undefined);
-        if (hasGeneric) {
-          return [
-            field(t, 'tooth_name', 'tooth_number', 'tooth_id', 'oral_zone') || '—',
-            field(t, 'treatment_type_name', 'description', 'treatment_id') || '—',
-            field(t, 'sub_option_name') || '—',
-            field(t, 'cost', 'cost_at_time_of_invoice', 'total_price', 'unit_price') !== null
-              ? fmtMoney(field(t, 'cost', 'cost_at_time_of_invoice', 'total_price', 'unit_price')) : '—',
-            field(t, 'diagnosis', 'treatment_status') !== null ? displayText('diagnosis', field(t, 'diagnosis', 'treatment_status')) : '—'
-          ];
+        var newStyle = t.treatment !== undefined || t.tooth !== undefined;
+        var tooth = newStyle ? field(t, 'tooth') : field(t, 'tooth_name', 'tooth_number', 'oral_zone');
+        var treatment = '';
+        if (newStyle) {
+          treatment = field(t, 'treatment') || '';
+          if (field(t, 'subOption') && treatment.indexOf(String(field(t, 'subOption'))) < 0) {
+            treatment += ' (' + field(t, 'subOption') + ')';
+          }
+        } else {
+          treatment = field(t, 'treatment_type_name', 'description') || '';
+          var sub = field(t, 'sub_option_name');
+          if (sub && treatment.indexOf(String(sub)) < 0) treatment += ' (' + sub + ')';
         }
+        var statusVal = field(t, 'status', 'treatment_status');
+        var statusText = statusVal !== null
+          ? treatmentStatusLabel(statusVal) : '—';
+        var cost = field(t, 'cost', 'cost_at_time_of_invoice', 'total_price', 'total');
         return [
-          field(t, 'tooth_name', 'tooth_number', 'tooth_id', 'oral_zone') || '—',
-          field(t, 'treatment_type_name', 'treatment_id') || '—',
-          field(t, 'sub_option_name') || '—',
-          field(t, 'cost', 'cost_at_time_of_invoice', 'total_price') !== null
-            ? fmtMoney(field(t, 'cost', 'cost_at_time_of_invoice', 'total_price')) : '—',
+          tooth || '—',
+          treatment || '—',
+          statusText,
+          cost !== null ? fmtMoney(cost) : '—',
           field(t, 'diagnosis') !== null ? String(field(t, 'diagnosis')) : '—'
         ];
       }),
@@ -1122,10 +1384,10 @@
       ['التاريخ', 'طريقة الدفع', 'المبلغ', 'ملاحظات'],
       payments.map(function (p) {
         p = p || {};
-        var amount = field(p, 'amountBase', 'amount_base_currency');
+        var amount = field(p, 'amountBase', 'amount_base_currency', 'amount');
         var date = field(p, 'date', 'payment_date');
         return [
-          date ? fmtDate(date, true) : '—',
+          date ? (dateOnlyText(date) || fmtDate(date, true)) : '—',
           field(p, 'method', 'payment_method') || '—',
           amount !== null ? fmtMoney(amount) : '—',
           field(p, 'notes') || '—'
@@ -1145,7 +1407,7 @@
     if (field(snap, 'clinicName')) appendKv(detail, 'العيادة', field(snap, 'clinicName'));
     if (field(snap, 'status') !== null) appendKv(detail, 'الحالة عند الإصدار', statusLabel(field(snap, 'status')));
     if (field(snap, 'templateVersion') !== null) appendKv(detail, 'إصدار القالب', String(field(snap, 'templateVersion')));
-    if (field(snap, 'signedContentLanguage')) appendKv(detail, 'لغة التوقيع', field(snap, 'signedContentLanguage'));
+    if (field(snap, 'signedContentLanguage')) appendKv(detail, 'لغة التوقيع', languageLabel(field(snap, 'signedContentLanguage')));
     if (field(snap, 'signedAt')) appendKv(detail, 'تاريخ التوقيع', fmtDate(field(snap, 'signedAt'), true));
     if (field(snap, 'contentHash')) appendKv(detail, 'بصمة المحتوى', field(snap, 'contentHash'), { mono: true });
     s.appendChild(detail);
@@ -1162,7 +1424,7 @@
         var det = make('details', 'details-block');
         det.appendChild(make('summary', '', 'ترجمات المحتوى (' + keys.length + ')'));
         keys.forEach(function (k) {
-          det.appendChild(make('h3', 'sub-title', k));
+          det.appendChild(make('h3', 'sub-title', languageLabel(k)));
           det.appendChild(make('div', 'pre', translations[k]));
         });
         s.appendChild(det);
@@ -1193,7 +1455,6 @@
     s.appendChild(sectionHeader('تفاصيل محضر المحادثة', '💬'));
     var detail = make('div', 'detail-rows');
     if (field(snap, 'conversationTitle')) appendKv(detail, 'المحادثة', field(snap, 'conversationTitle'));
-    if (field(snap, 'conversationId')) appendKv(detail, 'معرّف المحادثة', field(snap, 'conversationId'), { mono: true });
     if (field(snap, 'messageCount') !== null) appendKv(detail, 'عدد الرسائل', String(field(snap, 'messageCount')));
     if (field(snap, 'exportedAtUtc')) appendKv(detail, 'وقت التصدير', fmtDate(field(snap, 'exportedAtUtc'), true));
     if (field(snap, 'digest')) appendKv(detail, 'بصمة السلامة (SHA-256)', field(snap, 'digest'), { mono: true });
@@ -1219,13 +1480,24 @@
     parent.appendChild(s);
   }
 
+  function renderDocumentSnapshot(j, parent) {
+    var snap = j.snapshot;
+    if (!snap || typeof snap !== 'object') return;
+    var docType = String(j.docType || j.doc_type || '');
+    if (docType === 'treatment_plan') renderTreatmentPlanSnapshot(snap, parent);
+    else if (docType === 'invoice') renderInvoiceSnapshot(snap, parent);
+    else if (docType === 'consent') renderConsentSnapshot(snap, parent);
+    else if (docType === 'chat') renderChatSnapshot(snap, parent);
+    else renderGenericSnapshot(snap, parent);
+  }
+
   function renderSnapshot(j, parent) {
     var snap = j.snapshot;
     if (!snap) return;
     if (type === 'invoice') renderInvoiceSnapshot(snap, parent);
     else if (type === 'consent') renderConsentSnapshot(snap, parent);
     else if (type === 'chat') renderChatSnapshot(snap, parent);
-    else if (type === 'document') renderGenericSnapshot(snap, parent);
+    else if (type === 'document') renderDocumentSnapshot(j, parent);
     if (j.snapshotSource === 'live') {
       parent.appendChild(noticeBox(
         'warn', '⚠️', 'هذا الرمز قديم (لا يحتوي معرّف إصدار)',
@@ -1356,8 +1628,13 @@
     appendKv(panel, 'التاريخ', inv.date || '—');
     appendKv(panel, 'المريض', field(snap, 'patientName') || inv.patientInitials || '—');
     appendKv(panel, 'الحالة الحالية', statusLabel(inv.statusCode));
-    if (field(snap, 'statusAtIssue', 'statusCode') !== null) {
-      appendKv(panel, 'الحالة عند الإصدار', statusLabel(field(snap, 'statusAtIssue', 'statusCode'), field(snap, 'statusLabel')));
+    if (field(snap, 'statusAtIssue', 'statusCode', 'status') !== null) {
+      var issueStatus = field(snap, 'statusAtIssue', 'statusCode');
+      if (issueStatus === null) issueStatus = field(snap, 'status');
+      appendKv(panel, 'الحالة عند الإصدار', statusLabel(issueStatus, field(snap, 'statusLabel')));
+    }
+    if (field(snap, 'exportLanguage')) {
+      appendKv(panel, 'لغة التصدير', languageLabel(field(snap, 'exportLanguage')));
     }
     appendKv(panel, 'الإجمالي', fmtMoney(inv.total));
     appendKv(panel, 'الخصم', fmtMoney(inv.discount));
@@ -1396,6 +1673,8 @@
       var rb = revisionBadge(j);
       if (rb) badges.push(rb);
       if (exported) badges.push({ text: 'لقطة إصدار ثابتة', cls: 'badge info' });
+      var invLang = languageBadge(snap);
+      if (invLang) badges.push(invLang);
       if (j.authentic !== true && exported && issuedOk) badges.push({ text: 'السجل الحالي تغيّر', cls: 'badge warn' });
 
       if (!issuedOk) {
@@ -1491,6 +1770,8 @@
       var rb = revisionBadge(j);
       if (rb) badges.push(rb);
       if (exported) badges.push({ text: 'لقطة إصدار ثابتة', cls: 'badge info' });
+      var consentLang = languageBadge(snap);
+      if (consentLang) badges.push(consentLang);
 
       if (deleted) {
         addVerdict('bad', '✗ سجل الموافقة محذوف', 'لم يعد هذا السجل صالحاً كدليل على الموافقة.', badges);
@@ -1589,7 +1870,9 @@
       var side = make('section', 'panel');
       side.appendChild(sectionHeader('ملخص المحضر', '💬'));
       if (j.clinicName) appendKv(side, 'العيادة', j.clinicName);
-      appendKv(side, 'المحادثة', j.conversationPrefix || '—');
+      var chatSnap = j.snapshot && typeof j.snapshot === 'object' ? j.snapshot : {};
+      var chatTitle = field(chatSnap, 'conversationTitle') || j.conversationPrefix || '—';
+      appendKv(side, 'المحادثة', chatTitle);
       appendKv(side, 'عدد الرسائل', j.count !== null && j.count !== undefined ? String(j.count) : '—');
       appendKv(side, 'تاريخ التصدير', j.exportedAtUtc ? fmtDate(j.exportedAtUtc, true) : '—');
       if (j.revision !== null && j.revision !== undefined) {
@@ -1625,13 +1908,16 @@
         return;
       }
       finish();
+      var snap = j.snapshot && typeof j.snapshot === 'object' ? j.snapshot : {};
       var badges = [];
       var rb = revisionBadge(j);
       if (rb) badges.push(rb);
       badges.push({ text: 'لقطة إصدار ثابتة', cls: 'badge info' });
+      var docLang = languageBadge(snap);
+      if (docLang) badges.push(docLang);
       if (j.isLatest === false) {
         addVerdict('warn', '⚠️ مستند موثّق — لكنه نسخة سابقة',
-          'هذا المستند أصلي ومسجل لدى Dentalis (الإصدار ' + j.revision + ' من ' + j.totalRevisions + ')، لكن صدر إصدار أحدث منه يوم ' + fmtDate(j.supersededAt, true) + '. تحقق من النسخة الأحدث المطبوعة بآخر رمز QR.', badges);
+          'هذا المستند أصلي ومسجل لدى Dentalis (الإصدار ' + j.revision + ' من ' + j.totalRevisions + ')، لكن صدر إصدار أحدث بمحتوى مختلف يوم ' + fmtDate(j.supersededAt, true) + '. تحقق من النسخة الأحدث المطبوعة بآخر رمز QR.', badges);
       } else {
         addVerdict('ok', '✓ مستند موثّق',
           'هذا المستند صادر ومسجّل لدى Dentalis مع لقطة كاملة لمحتواه وقت الإصدار.', badges);
@@ -1640,13 +1926,16 @@
       var side = make('section', 'panel');
       side.appendChild(sectionHeader('ملخص التحقق', '📄'));
       appendKv(side, 'نوع المستند', docTypeLabel(j.docType));
-      appendKv(side, 'معرّف المستند', j.refId || '—');
+      if (field(snap, 'patientName')) appendKv(side, 'المريض', field(snap, 'patientName'));
+      if (field(snap, 'planName')) appendKv(side, 'اسم الخطة', field(snap, 'planName'));
+      if (field(snap, 'invoiceNumber')) appendKv(side, 'رقم الفاتورة', field(snap, 'invoiceNumber'));
+      if (field(snap, 'prescriptionNumber')) appendKv(side, 'رقم الوصفة', field(snap, 'prescriptionNumber'));
       appendKv(side, 'تاريخ الإصدار', j.issuedAt ? fmtDate(j.issuedAt, true) : '—');
       if (j.clinicName) appendKv(side, 'العيادة', j.clinicName);
+      if (field(snap, 'exportLanguage')) appendKv(side, 'لغة التصدير', languageLabel(field(snap, 'exportLanguage')));
       if (j.revision !== null && j.revision !== undefined) {
         appendKv(side, 'الإصدار', j.revision + ' من ' + j.totalRevisions);
       }
-      if (j.contentHash) appendKv(side, 'البصمة', j.contentHash, { mono: true });
       sideEl.appendChild(side);
 
       appendRevisionNotices(j, mainEl);
